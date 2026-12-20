@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reply All — caption duel mock</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9e4ff;--ink:#1b1340;--coral:#ff4f5e;--sun:#ffd84d;--card:#fff;--r:18px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.35 "Bricolage Grotesque",system-ui,sans-serif;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;padding:32px;align-items:center}
+.stage{background:var(--ink);color:#fff;border-radius:24px;padding:40px;aspect-ratio:16/10;display:flex;flex-direction:column;gap:24px}
+.stage h1{font-weight:800;font-size:clamp(26px,3.2vw,46px);line-height:1.05;margin:0;max-width:20ch}
+.meta{color:#b9b0ee;margin:0}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:20px;flex:1}
+.ans{background:var(--card);color:var(--ink);border-radius:var(--r);padding:24px;font-size:clamp(18px,2vw,28px);font-weight:800;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.ans:nth-child(2){background:var(--sun)}
+.bar{height:14px;border-radius:7px;background:var(--coral);width:var(--w,0%);transition:width .6s cubic-bezier(.2,.9,.3,1)}
+.by{font-weight:500;font-size:16px;opacity:.7}
+.phone{background:#fff;border-radius:36px;border:8px solid var(--ink);padding:24px 18px;min-height:560px;display:flex;flex-direction:column;gap:14px}
+.phone h2{margin:0;font-size:22px}
+.vote{all:unset;cursor:pointer;background:var(--bg);padding:18px;border-radius:var(--r);font-weight:800}
+.vote:hover{background:var(--sun)}.vote:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.vote[aria-pressed=true]{background:var(--coral);color:#fff}
+.note{margin-top:auto;font-size:15px;opacity:.7}
+@media(max-width:900px){body{grid-template-columns:1fr}}
+</style></head><body>
+<main class="stage" aria-label="Big screen">
+ <p class="meta">Round 2 of 5 · 8 players voting</p>
+ <h1>The worst thing to hear right after “Can everyone see my screen?”</h1>
+ <div class="duel">
+  <div class="ans">“Only your browser history.”<div><div class="bar" id="b1"></div><p class="by" id="t1">Waiting for votes…</p></div></div>
+  <div class="ans">“Dave, you’re still on mute and that’s a mercy.”<div><div class="bar" id="b2"></div><p class="by" id="t2">Waiting for votes…</p></div></div>
+ </div>
+</main>
+<aside class="phone" aria-label="Phone controller">
+ <h2>Pick the funnier one</h2>
+ <p class="meta">You can’t vote for your own answer.</p>
+ <button class="vote" aria-pressed="false" data-i="1">“Only your browser history.”</button>
+ <button class="vote" aria-pressed="false" data-i="2">“Dave, you’re still on mute and that’s a mercy.”</button>
+ <p class="note">Room code <b>KQRT</b> · reply-all.game</p>
+</aside>
+<script>
+const v={1:3,2:4};const btns=[...document.querySelectorAll('.vote')];
+function draw(){const t=v[1]+v[2];for(const i of [1,2]){document.getElementById('b'+i).style.setProperty('--w',(v[i]/t*100)+'%');document.getElementById('t'+i).textContent=v[i]+' votes'}}
+btns.forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;btns.forEach(x=>x.setAttribute('aria-pressed',x===b));v[b.dataset.i]++;draw()});
+</script></body></html>

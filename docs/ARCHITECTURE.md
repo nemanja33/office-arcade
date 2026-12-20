@@ -1,0 +1,49 @@
+# Architecture
+
+## Shape
+- Three client roles connect to one room by WebSocket: **host** (shared screen), **player** (phone), later **spectator/audience**.
+- One **Room** = one Durable Object instance = one single-threaded actor holding all state for that session. Rooms never talk to each other, so scale = more rooms, placed by the platform.
+- All rules run on the server. Clients render what they are sent and send intents (`vote`, `submit`, `move`).
+
+## Layers (dependency direction: down only)
+1. `games/<name>` — rules + views for one game. May import `shared`. Never imports another game.
+2. `packages/server` — Room (lobby, players, phase/timer runner, bots, moderation hooks). Imports `shared` and game rule modules through the registry.
+3. `packages/shared` — zod schemas, `GamePlugin` server interface, types. No runtime dependency on any platform or UI framework.
+4. Adapters (in `packages/server`): `do-adapter` (Cloudflare Durable Object + hibernating WebSockets) and `node-adapter` (plain `ws`, local dev and fallback). Game and room logic must not import anything platform-specific.
+
+## GamePlugin interface (sketch, finalise in Phase 0 ticket)
+```ts
+interface GamePlugin<State, Intent, View> {
+  id: string
+  players: { min: number; max: number }
+  init(ctx: InitCtx): State
+  onIntent(state: State, playerId: string, intent: Intent, ctx: Ctx): State   // validate, never trust
+  onTick?(state: State, dt: number, ctx: Ctx): State                          // cursor/physics games
+  onTimer(state: State, timerId: string, ctx: Ctx): State                     // phase advance
+  viewFor(state: State, viewer: Viewer): View                                 // filtering happens here
+  bots?: BotPolicy<State, Intent>
+}
+```
+- Pure functions over state: easy to unit-test with no network.
+- `viewFor` is the only path from state to a client. Hidden info (roles, secret votes, unrevealed alibis) is removed here.
+
+## Room lifecycle
+`lobby → (game: phases…) → results → lobby`. Host picks the next game from the lobby. Scores persist across games within a room.
+- Join: 4-letter code (no ambiguous letters), name entry, private reconnect token stored in `localStorage`.
+- Reconnect: seat held ~60 s; host may kick or replace.
+- Timers and phases are server-owned. Clients only render the phase they receive.
+- Bots fill empty seats through the plugin's `bots` policy so games work with 2 players.
+
+## Ticking games
+Cursor Royale rounds, Chair Derby, Crowd Control, Blend In need a fixed-rate loop (target 20–30 Hz server tick, clients interpolate). Phase games (Reply All, Who Pushed, Bingo, Sketch) use timers only. A room with no ticking game should be able to hibernate.
+
+## Web (Angular)
+- Single Angular app (standalone components, signals, lazy routes). Routes: `/` (join/create), `/host/:code`, `/play/:code`.
+- A **game view registry** maps `gameId` to lazy `loadComponent(() => import('games/<name>/web/host.component'))` (and phone). A game's code downloads only when it starts.
+- A `RoomConnection` service owns the WebSocket, reconnect token and the latest filtered view as a signal; game components read the view signal and call `send(intent)`. They never open sockets themselves.
+- Realtime views (cursors, race, blob, floor) render to canvas outside change detection and interpolate; menus, lists and results use templates.
+- Game web code lives in `games/<name>/web/` and is compiled by the Angular workspace via path mapping; game rules in `games/<name>/server/` stay Angular-free so they run in the Durable Object and the Node adapter.
+- No microfrontends (see DECISIONS).
+
+## Not decided yet
+Accounts/persistence, ad placement, leaderboards, daily challenge, content packs storage. Out of scope until Phase 0 + first game ship.

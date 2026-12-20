@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team Tug-of-War — cursor round mock</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#102a43;--red:#ff4d5e;--teal:#17c3b2;--paper:#fff8e6}
+*{box-sizing:border-box}body{margin:0;background:#ffe9a8;color:var(--ink);font:700 18px Nunito,system-ui,sans-serif;min-height:100vh;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start}
+h1{font:400 clamp(26px,3.5vw,44px) "Lilita One";margin:0 0 14px}
+.arena{background:var(--paper);border-radius:24px;padding:24px;display:grid;gap:22px}
+.rope{position:relative;height:84px;border-radius:42px;background:linear-gradient(90deg,var(--red) 50%,var(--teal) 50%);overflow:hidden}
+.rope::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:4px dashed #fff}
+.knot{position:absolute;top:50%;left:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--ink);border:6px solid #fff;transition:left .1s linear}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.team{border-radius:18px;padding:14px;display:grid;gap:8px}.team.r{background:#ffd6da}.team.t{background:#c6f3ee}
+.team h2{margin:0;font:400 24px "Lilita One"}
+.pl{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;font-size:15px}.pl i{display:block;height:10px;border-radius:5px;background:var(--ink);width:var(--w,10%);transition:width .15s}
+#res{font:400 36px "Lilita One";min-height:1.2em;text-align:center}
+.phone{background:#fff;border:7px solid var(--ink);border-radius:32px;padding:18px;display:grid;gap:12px;text-align:center}
+.pull{font:400 38px "Lilita One";background:var(--red);color:#fff;border:0;border-radius:24px;padding:60px 0;cursor:pointer;box-shadow:0 8px 0 #b32f3e;touch-action:manipulation}
+.pull:active{transform:translateY(6px);box-shadow:0 2px 0 #b32f3e}.pull:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+small{opacity:.7}
+@media(max-width:900px){body{grid-template-columns:1fr}}
+</style></head><body>
+<main><h1>Team tug-of-war</h1>
+<section class="arena"><div class="rope" aria-hidden="true"><div class="knot" id="k"></div></div><div id="res" role="status"></div>
+<div class="teams"><div class="team r"><h2>Red</h2><div id="tr"></div></div><div class="team t"><h2>Teal</h2><div id="tt"></div></div></div></section></main>
+<aside class="phone" aria-label="Phone controller"><b>You’re on Red</b><button class="pull" id="pull">PULL!</button><small>Tap as fast as you can. Space works too.</small></aside>
+<script>
+const R=['You','Lena','Omar','Jiho'],T=['Ana','Bo','Cy','Di'];const rate={};[...R,...T].forEach(n=>rate[n]=0);
+const mk=(el,l)=>document.getElementById(el).innerHTML=l.map(n=>`<div class="pl"><span>${n}</span><i id="r_${n}"></i></div>`).join('');mk('tr',R);mk('tt',T);
+let pos=0,clicks=0,done=false;const pull=()=>{if(!done)clicks++};
+document.getElementById('pull').onpointerdown=pull;addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){pull();e.preventDefault()}});
+setInterval(()=>{if(done)return;
+ const bot=(n,sk)=>Math.random()<sk?1:0;let r=clicks,t=0;
+ R.slice(1).forEach(n=>{const k=bot(n,.45);rate[n]=rate[n]*.8+k*.2*5;r+=k});T.forEach(n=>{const k=bot(n,.5);rate[n]=rate[n]*.8+k*.2*5;t+=k});
+ rate.You=rate.You*.8+clicks*.2*5;clicks=0;
+ pos+=(r-t)*1.1;pos=Math.max(-100,Math.min(100,pos));
+ document.getElementById('k').style.left=50+pos/2+'%';
+ [...R,...T].forEach(n=>document.getElementById('r_'+n).style.setProperty('--w',Math.min(100,rate[n]*16)+'%'));
+ if(Math.abs(pos)>=100){done=true;document.getElementById('res').textContent=pos>0?'Red wins! Teal buys coffee.':'Teal wins! Red buys coffee.';setTimeout(()=>{pos=0;done=false;document.getElementById('res').textContent=''},3500)}},100);
+</script></body></html>

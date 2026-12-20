@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Floor Is Lava — cursor round mock</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#102a43;--tile:#e9eef5;--warn:#ffd23f;--lava:#ff4d2e}
+*{box-sizing:border-box}body{margin:0;background:#2b1b2e;color:#fff;font:700 18px Nunito,system-ui,sans-serif;min-height:100vh;padding:20px;display:grid;gap:14px;grid-template-rows:auto 1fr}
+header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+h1{font:400 clamp(26px,3.5vw,42px) "Lilita One";margin:0}
+.alive{display:flex;gap:8px;flex-wrap:wrap}.alive span{padding:4px 14px;border-radius:999px;background:#fff;color:var(--ink)}.alive .out{background:#5a4560;color:#bfa8c6;text-decoration:line-through}
+.arena{position:relative;display:grid;grid-template-columns:repeat(9,1fr);grid-auto-rows:minmax(70px,1fr);gap:8px;cursor:none;min-height:480px;touch-action:none}
+.tile{border-radius:12px;background:var(--tile);transition:background .2s,transform .2s}
+.tile.warn{background:var(--warn);animation:blink .3s infinite alternate}
+.tile.lava{background:var(--lava);transform:scale(.94);box-shadow:inset 0 0 24px #ffb000}
+@keyframes blink{to{background:#fff3b5}}@media(prefers-reduced-motion:reduce){.tile.warn{animation:none}}
+.cur{position:absolute;pointer-events:none;z-index:3;font:700 13px Nunito}.cur svg{width:24px;display:block}.cur span{margin-left:14px;padding:1px 8px;border-radius:8px;color:#fff}
+.cur.dead{opacity:.35}#msg{font:400 28px "Lilita One";color:#ffd23f}
+</style></head><body>
+<header><h1>The floor is lava</h1><div id="msg" role="status">Stay on a grey tile.</div><div class="alive" id="al"></div></header>
+<main class="arena" id="ar" aria-label="Tile arena. Keep your cursor off yellow and red tiles."></main>
+<script>
+const ar=document.getElementById('ar'),COLS=9,ROWS=6,N=COLS*ROWS;const tiles=[],state=Array(N).fill(0);
+for(let i=0;i<N;i++){const d=document.createElement('div');d.className='tile';ar.append(d);tiles.push(d)}
+const P=[{n:'You',c:'#ffd23f',tc:'#102a43'},{n:'Lena',c:'#e5484d'},{n:'Omar',c:'#2f9e44'},{n:'Jiho',c:'#7048e8'}];
+P.forEach((p,i)=>{p.alive=true;p.x=150+i*130;p.y=200;p.el=document.createElement('div');p.el.className='cur';
+ p.el.innerHTML=`<svg viewBox="0 0 24 24"><path d="M3 2l17 8-7 2-3 7z" fill="${p.c}" stroke="#fff" stroke-width="2"/></svg><span style="background:${p.c};color:${p.tc||'#fff'}">${p.n}</span>`;ar.append(p.el)});
+const tileAt=p=>{const r=ar.getBoundingClientRect(),col=Math.floor(p.x/(r.width/COLS)),row=Math.floor(p.y/(r.height/ROWS));return Math.max(0,Math.min(ROWS-1,row))*COLS+Math.max(0,Math.min(COLS-1,col))};
+ar.addEventListener('pointermove',e=>{if(!P[0].alive)return;const r=ar.getBoundingClientRect();P[0].x=e.clientX-r.left;P[0].y=e.clientY-r.top});
+const al=()=>document.getElementById('al').innerHTML=P.map(p=>`<span class="${p.alive?'':'out'}">${p.n}</span>`).join('');al();
+let round=1;function wave(){
+ const k=Math.min(22,8+round*2),pick=new Set();while(pick.size<k)pick.add(Math.floor(Math.random()*N));
+ pick.forEach(i=>state[i]=1);setTimeout(()=>{pick.forEach(i=>state[i]=2)},1300);setTimeout(()=>{pick.forEach(i=>state[i]=0);round++},3200)}
+setInterval(wave,3800);wave();
+function frame(){const r=ar.getBoundingClientRect();
+ tiles.forEach((t,i)=>t.className='tile'+(state[i]===1?' warn':state[i]===2?' lava':''));
+ P.forEach((p,i)=>{if(i>0&&p.alive){const cur=tileAt(p);if(state[cur]){let best=null,bd=1e9;for(let j=0;j<N;j++){if(state[j])continue;const cx=(j%COLS+.5)*r.width/COLS,cy=(Math.floor(j/COLS)+.5)*r.height/ROWS,d=Math.hypot(cx-p.x,cy-p.y);if(d<bd){bd=d;best=[cx,cy]}}
+   if(best){const sp=i===3?.045:.1;p.x+=(best[0]-p.x)*sp;p.y+=(best[1]-p.y)*sp}}else{p.x+=Math.sin(performance.now()/700+i)*.6}}
+  if(p.alive&&state[tileAt(p)]===2){p.alive=false;p.el.classList.add('dead');al();const left=P.filter(q=>q.alive);
+   document.getElementById('msg').textContent=!P[0].alive?'You melted. Spectating…':left.length===1?left[0].n+' survives!':'Stay on a grey tile.';
+   if(left.length<=1)setTimeout(()=>{P.forEach((q,j)=>{q.alive=true;q.el.classList.remove('dead');q.x=150+j*130;q.y=200});round=1;al();document.getElementById('msg').textContent='New round. Stay on a grey tile.'},3000)}
+  p.el.style.left=p.x+'px';p.el.style.top=p.y+'px'});
+ requestAnimationFrame(frame)}
+frame();
+</script></body></html>

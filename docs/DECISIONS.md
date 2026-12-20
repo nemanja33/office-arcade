@@ -1,0 +1,38 @@
+# Decisions (settled — do not re-litigate without a new ticket and a new entry)
+
+Format: decision, reason, rejected alternatives. Dates are 2026-12-20 unless noted.
+
+## D1 One site, one room code, many games
+Host picks the next game from the lobby; scores persist per room. Reason: simplest to host, share and grow. Rejected: separate site per game.
+
+## D2 TypeScript everywhere
+Shared message types between client and server, one language. Rejected: Go (strong for rooms-as-goroutines, but needs generated shared types and its own room routing), Python/FastAPI (lower per-process throughput, same routing cost).
+
+## D3 Cloudflare Durable Objects, room = actor
+Public free-to-play with many concurrent sessions per game: a room is naturally one actor, placement and routing come from the platform, no sticky sessions or room registry to run. The owner has a Cloudflare account.
+- Risks to verify before deploying: current pricing/limits, cost of always-awake ticking rooms, local-dev ergonomics.
+- Mitigation: game logic is plain TS; DO adapter is thin; a Node adapter exists for local dev and as an escape hatch.
+Rejected: single Node process (does not scale), Node cluster + Redis room registry (more ops), Colyseus (framework lock-in; second choice if building room plumbing proves costly), Supabase/Firebase realtime (trusted clients cannot keep hidden roles or secret votes secret; no server game loop).
+
+## D4 Plugin monorepo, not microfrontends
+One team, one deploy, one shared session. Microfrontends add module-federation tooling and version skew for no benefit. Modularity comes from one folder per game with lazy-loaded Angular views (`loadComponent`). Rejected: microfrontends.
+
+## D5 Server is the referee
+Clients send intents; the server validates and owns state; each viewer gets a filtered view. Required for hidden-role games and anti-cheat.
+
+## D6 Build incrementally, one game at a time
+Phase 0 platform first, then games. Order: Reply All, Cursor Royale (+ rounds), Who Pushed to Prod?, then the rest. The owner explicitly named Who Pushed to Prod? and Cursor Royale as flagships and wants all eleven eventually.
+
+## D7 Public free-to-play from the start of design
+Abuse controls (rate limits, text/name filtering, kick/report) are in scope early. Costs are not expected to be high at launch. Ads maybe later; not scoped.
+
+## D8 Product direction: office-native, not generic clones
+Known formats (Quiplash, Gartic Phone, Spyfall) are fine as bases, but the identity is office settings and in-jokes, and under-served formats (shared-cursor rounds, social stealth, collective control). See `docs/RESEARCH.md`.
+
+## D9 Frontend: Angular
+Owner's choice (2026-12-20). Standalone components, signals, lazy routes, OnPush. Consequences: no React/Vite/Next assumptions anywhere; the global template's React rules don't apply; game views are Angular components in `games/<name>/web/`; shared/server code stays framework-free so the backend is unaffected; realtime canvas views run outside change detection. Rejected: Vite + React (previous draft, never built).
+
+## Open
+- Project name (`office-arcade` is a placeholder).
+- Content tone / how edgy prompts may be.
+- Ticket tool beyond repo markdown (GitHub Issues / Linear later?).

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Herd the Intern — cursor round mock</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#bde7ff;--ink:#102a43;--grass:#b9e38a;--pen:#fff3b0}
+*{box-sizing:border-box}body{margin:0;background:var(--sky);color:var(--ink);font:700 18px Nunito,system-ui,sans-serif;min-height:100vh;padding:20px;display:grid;gap:14px;grid-template-rows:auto 1fr}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:400 clamp(26px,3.5vw,42px) "Lilita One";margin:0}
+.pill{background:var(--ink);color:#fff;border-radius:999px;padding:6px 18px;font:400 24px "Lilita One"}
+canvas{width:100%;display:block;border-radius:22px;cursor:none;background:var(--grass)}
+.names{display:flex;gap:10px;flex-wrap:wrap}.names span{background:#fff;border-radius:999px;padding:4px 14px}
+</style></head><body>
+<header><div><h1>Herd the intern into the meeting room</h1><div class="names" id="names"></div></div><div class="pill" id="sc">Penned: 0 · 0:45</div></header>
+<canvas id="c" width="1000" height="560" aria-label="Arena. Move your cursor near the intern to scare it toward the meeting room on the right."></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),W=1000,H=560,pen={x:830,y:190,w:150,h:180};
+const P=[{n:'You',c:'#102a43'},{n:'Lena',c:'#e5484d'},{n:'Omar',c:'#2f9e44'},{n:'Jiho',c:'#7048e8'}];
+P.forEach((p,i)=>{p.x=140+i*40;p.y=120+i*90});
+document.getElementById('names').innerHTML=P.map(p=>`<span style="color:${p.c}">${p.n}</span>`).join('');
+let I={x:260,y:280,vx:0,vy:0,hold:0},n=0,t=45,tick=0;
+c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();P[0].x=(e.clientX-r.left)*W/r.width;P[0].y=(e.clientY-r.top)*H/r.height});
+function step(){
+ for(let i=1;i<4;i++){const p=P[i],dx=pen.x+pen.w/2-I.x,dy=pen.y+pen.h/2-I.y,d=Math.hypot(dx,dy)||1;
+  const tx=I.x-dx/d*(70+i*18)+(i-2)*60*(dy/d),ty=I.y-dy/d*(70+i*18)-(i-2)*60*(dx/d);p.x+=(tx-p.x)*.035;p.y+=(ty-p.y)*.035}
+ if(I.hold>0){I.hold--;if(I.hold===0){I.x=120+Math.random()*200;I.y=100+Math.random()*360;I.vx=I.vy=0}return}
+ P.forEach(p=>{const dx=I.x-p.x,dy=I.y-p.y,d=Math.hypot(dx,dy);if(d<150&&d>0){const f=(150-d)/150*.9;I.vx+=dx/d*f;I.vy+=dy/d*f}});
+ I.vx*=.93;I.vy*=.93;I.x+=I.vx;I.y+=I.vy;
+ if(I.x<20||I.x>W-20){I.vx*=-.6;I.x=Math.max(20,Math.min(W-20,I.x))}if(I.y<20||I.y>H-20){I.vy*=-.6;I.y=Math.max(20,Math.min(H-20,I.y))}
+ if(I.x>pen.x&&I.x<pen.x+pen.w&&I.y>pen.y&&I.y<pen.y+pen.h){n++;I.hold=70}
+ if(++tick%60===0){t=t>0?t-1:45}
+ document.getElementById('sc').textContent='Penned: '+n+' · 0:'+String(t).padStart(2,'0')}
+function draw(){x.clearRect(0,0,W,H);
+ x.fillStyle='#fff3b0';x.fillRect(pen.x,pen.y,pen.w,pen.h);x.strokeStyle='#c9a227';x.lineWidth=6;x.strokeRect(pen.x,pen.y,pen.w,pen.h);
+ x.fillStyle='#8a6d00';x.font='400 20px "Lilita One"';x.textAlign='center';x.fillText('Meeting room 2',pen.x+pen.w/2,pen.y-12);
+ if(I.hold===0){x.fillStyle='rgba(0,0,0,.15)';x.beginPath();x.ellipse(I.x,I.y+16,16,6,0,0,7);x.fill();
+  x.fillStyle='#fff';x.beginPath();x.arc(I.x,I.y,18,0,7);x.fill();x.fillStyle='#102a43';x.beginPath();x.arc(I.x-6,I.y-3,3,0,7);x.arc(I.x+6,I.y-3,3,0,7);x.fill();
+  x.fillStyle='#ff6fae';x.beginPath();x.roundRect(I.x-14,I.y+14,28,16,5);x.fill();x.fillStyle='#102a43';x.font='700 12px Nunito';x.fillText('intern',I.x,I.y-26)}
+ P.forEach(p=>{x.fillStyle=p.c;x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x+17,p.y+8);x.lineTo(p.x+7,p.y+11);x.lineTo(p.x+3,p.y+22);x.closePath();x.fill();x.stroke();x.font='700 13px Nunito';x.textAlign='left';x.fillText(p.n,p.x+18,p.y+26)})}
+(function loop(){step();draw();requestAnimationFrame(loop)})();
+</script></body></html>

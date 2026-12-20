@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cursor Royale — shared-screen click chaos mock</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#bde7ff;--ink:#102a43;--pink:#ff6fae;--lime:#b6f23a;--bomb:#ff3b30}
+*{box-sizing:border-box}body{margin:0;background:var(--sky);color:var(--ink);font:700 18px Nunito,system-ui,sans-serif;min-height:100vh;display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;padding:20px}
+.board{background:#fff;border-radius:22px;padding:18px;align-self:start}
+.board h2{font:400 26px "Lilita One";margin:0 0 10px}
+.board ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.board li{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;background:var(--sky)}
+.arena{position:relative;background:#fff;border-radius:22px;min-height:540px;overflow:hidden;cursor:none;background-image:radial-gradient(#d9ecfa 2px,transparent 2px);background-size:26px 26px}
+.say{position:absolute;top:16px;left:50%;transform:translateX(-50%);font:400 clamp(22px,3vw,38px) "Lilita One";background:var(--ink);color:#fff;padding:6px 22px;border-radius:999px;z-index:3;pointer-events:none}
+.t{position:absolute;width:64px;height:64px;margin:-32px;border-radius:50%;border:0;background:var(--pink);box-shadow:0 5px 0 #c7447f;cursor:none;animation:pop .25s}
+.t.bomb{background:var(--bomb);box-shadow:0 5px 0 #a3231b}
+.t::after{content:"";position:absolute;inset:16px;border-radius:50%;background:#fff}
+.t.bomb::after{background:#000}
+@keyframes pop{from{transform:scale(0)}}
+.cur{position:absolute;pointer-events:none;z-index:4;font-size:14px;transition:left .5s linear,top .5s linear}
+.cur svg{display:block;width:26px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.2))}
+.cur span{margin-left:16px;padding:1px 8px;border-radius:8px;color:#fff;font-size:13px}
+#me{transition:none}
+@media(max-width:800px){body{grid-template-columns:1fr}.arena{min-height:420px}}
+@media(prefers-reduced-motion:reduce){.t{animation:none}}
+</style></head><body>
+<aside class="board"><h2>Scores</h2><ol id="sb"></ol></aside>
+<main class="arena" id="arena" aria-label="Arena. Click the round targets, avoid the red bombs.">
+ <div class="say">Pop the pink. Dodge the red.</div>
+</main>
+<script>
+const arena=document.getElementById('arena'),sb=document.getElementById('sb');
+const P=[{n:'You',c:'#102a43',s:0,me:1},{n:'Lena',c:'#e5484d',s:0},{n:'Omar',c:'#2f9e44',s:0},{n:'Jiho',c:'#7048e8',s:0}];
+const cur=svg=>c=>`<svg viewBox="0 0 24 24"><path d="M3 2l17 8-7 2-3 7z" fill="${c}" stroke="#fff" stroke-width="2"/></svg>`;
+P.forEach(p=>{const e=document.createElement('div');e.className='cur';e.id=p.me?'me':'';e.innerHTML=cur()(p.c)+`<span style="background:${p.c}">${p.n}</span>`;e.style.cssText+=`left:${100+Math.random()*300}px;top:${100+Math.random()*300}px`;arena.append(e);p.el=e});
+function board(){sb.innerHTML=[...P].sort((a,b)=>b.s-a.s).map(p=>`<li><span style="color:${p.c}">${p.n}</span><span>${p.s}</span></li>`).join('')}board();
+arena.addEventListener('pointermove',e=>{const r=arena.getBoundingClientRect();P[0].el.style.left=e.clientX-r.left+'px';P[0].el.style.top=e.clientY-r.top+'px'});
+function spawn(){const t=document.createElement('button');const bomb=Math.random()<.25;t.className='t'+(bomb?' bomb':'');t.setAttribute('aria-label',bomb?'Bomb':'Target');
+ const r=arena.getBoundingClientRect();t.style.left=60+Math.random()*(r.width-120)+'px';t.style.top=90+Math.random()*(r.height-150)+'px';arena.append(t);
+ const done=who=>{if(!t.isConnected)return;P[who].s+=bomb?-3:1;t.remove();board()};
+ t.onclick=()=>done(0);const bot=1+Math.floor(Math.random()*3);
+ const go=setTimeout(()=>{if(!t.isConnected)return;P[bot].el.style.left=t.style.left;P[bot].el.style.top=t.style.top;if(!bomb||Math.random()<.2)setTimeout(()=>done(bot),700)},400+Math.random()*900);
+ setTimeout(()=>t.remove(),2600)}
+setInterval(spawn,850);
+</script></body></html>

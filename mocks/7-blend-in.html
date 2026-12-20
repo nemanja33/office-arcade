@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blend In — social stealth mock</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--floor:#e8e2d4;--ink:#23272e;--accent:#2b59ff;--plant:#5cae6a;--warn:#ff5a3c}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);color:#f5f2ea;font:500 17px/1.35 Manrope,system-ui,sans-serif;min-height:100vh;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.floor{background:var(--floor);border-radius:18px;padding:10px}canvas{width:100%;display:block;border-radius:10px;cursor:crosshair}
+.phone{background:#f5f2ea;color:var(--ink);border-radius:30px;border:7px solid #000;padding:20px;display:grid;gap:12px}
+.phone h2{margin:0;font-weight:800;font-size:22px}.phone p{margin:0}
+.meter{height:14px;background:#d8d2c2;border-radius:7px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--plant)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+#msg{min-height:3em;font-weight:800}small{opacity:.65}
+@media(max-width:900px){body{grid-template-columns:1fr}}
+</style></head><body>
+<div class="floor"><canvas id="c" width="900" height="560" aria-label="Office floor. Click a figure to accuse."></canvas></div>
+<aside class="phone" aria-label="Phone controller">
+ <h2>You’re one of them</h2>
+ <p>Errand: <b>stand by the plant for 4 seconds</b> without looking like it.</p>
+ <div class="meter"><i id="m"></i></div>
+ <div class="row"><button id="mode" aria-pressed="true">Show my ring</button><button id="acc" aria-pressed="false">Play as Security</button></div>
+ <p id="msg" role="status">Move with arrow keys or WASD. 3 of the 24 people here are real players. Security has to find them.</p>
+ <small>The big screen never shows the ring. Only your phone does.</small>
+</aside>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),W=900,H=560;
+const zones=[{n:'Plant',x:120,y:110,c:'#5cae6a'},{n:'Printer',x:770,y:440,c:'#8a94a6'},{n:'Kitchen',x:770,y:110,c:'#e0a458'}];
+const shirts=['#e76f51','#2a9d8f','#e9c46a','#264653','#8ab17d','#b5838d','#6d6875','#457b9d'];
+const R=(a,b)=>a+Math.random()*(b-a);
+const ppl=Array.from({length:24},(_,i)=>({x:R(40,860),y:R(40,520),tx:R(40,860),ty:R(40,520),col:shirts[i%8],human:i<3,t:0,z:0}));
+const me=ppl[0];me.x=300;me.y=300;let ring=true,sec=false,prog=0,done=false;const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+document.getElementById('mode').onclick=e=>{ring=!ring;e.target.setAttribute('aria-pressed',ring)};
+document.getElementById('acc').onclick=e=>{sec=!sec;e.target.setAttribute('aria-pressed',sec);msg(sec?'Security mode: click the figure you think is a real player.':'Back to playing.')};
+const msg=t=>document.getElementById('msg').textContent=t;
+c.onclick=e=>{if(!sec)return;const r=c.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height;
+ let b=null,d=26;ppl.forEach(p=>{const q=Math.hypot(p.x-mx,p.y-my);if(q<d){d=q;b=p}});if(!b)return;msg(b.human?'Caught! A real player. They’re out.':'That was just Greg from accounts. Security loses a life.')};
+function step(){
+ ppl.forEach((p,i)=>{
+  if(p===me){const s=2.4;p.x+=((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0))*s;p.y+=((keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0))*s;return}
+  if(p.t<=0||Math.hypot(p.tx-p.x,p.ty-p.y)<4){if(p.human){const z=zones[p.z++%3];p.tx=z.x+R(-20,20);p.ty=z.y+R(-20,20);p.t=R(180,300)}else{p.tx=R(40,860);p.ty=R(40,520);p.t=R(60,300)}}
+  p.t--;const a=Math.atan2(p.ty-p.y,p.tx-p.x),s=p.human?1.2:.9;if(Math.hypot(p.tx-p.x,p.ty-p.y)>4){p.x+=Math.cos(a)*s;p.y+=Math.sin(a)*s}});
+ me.x=Math.max(14,Math.min(W-14,me.x));me.y=Math.max(14,Math.min(H-14,me.y));
+ const z=zones[0];if(!done&&Math.hypot(me.x-z.x,me.y-z.y)<46){prog+=1/60}else if(!done)prog=Math.max(0,prog-.01);
+ document.getElementById('m').style.width=Math.min(100,prog/4*100)+'%';if(prog>=4&&!done){done=true;msg('Errand done. Now act natural.')}}
+function draw(){x.clearRect(0,0,W,H);
+ zones.forEach(z=>{x.fillStyle=z.c;x.globalAlpha=.25;x.beginPath();x.arc(z.x,z.y,46,0,7);x.fill();x.globalAlpha=1;x.fillStyle='#23272e';x.font='800 14px Manrope';x.textAlign='center';x.fillText(z.n,z.x,z.y+66)});
+ [...ppl].sort((a,b)=>a.y-b.y).forEach(p=>{x.fillStyle='rgba(0,0,0,.15)';x.beginPath();x.ellipse(p.x,p.y+13,11,4,0,0,7);x.fill();
+  x.fillStyle=p.col;x.beginPath();x.roundRect(p.x-10,p.y-8,20,22,7);x.fill();x.fillStyle='#f1c9a5';x.beginPath();x.arc(p.x,p.y-14,8,0,7);x.fill();
+  if(p===me&&ring&&!sec){x.strokeStyle='#2b59ff';x.lineWidth=3;x.beginPath();x.arc(p.x,p.y-2,24,0,7);x.stroke()}})}
+(function loop(){step();draw();requestAnimationFrame(loop)})();
+</script></body></html>

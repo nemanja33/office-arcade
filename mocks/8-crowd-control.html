@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crowd Control — one blob, everyone steers (mock)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2a1458;--sun:#ffb627;--mint:#6ef0c2;--rose:#ff5d8f;--card:#3a2077}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:500 17px/1.35 Figtree,system-ui,sans-serif;min-height:100vh;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start}
+h1{font:900 clamp(26px,3.4vw,44px)/1 Fraunces;margin:0 0 6px}.sub{margin:0 0 14px;color:#cdbdf5}
+canvas{width:100%;display:block;border-radius:18px;background:#1c0d3f}
+.side{background:var(--card);border-radius:24px;padding:20px;display:grid;gap:12px}
+.side h2{margin:0;font:700 20px Fraunces}
+.crew{display:grid;gap:6px;font-size:15px}.crew div{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center}
+.crew i{font-style:normal;font-size:20px;line-height:1}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:210px}
+.pad button{font:900 22px Fraunces;background:var(--sun);color:#2a1458;border:0;border-radius:14px;padding:14px 0;cursor:pointer;touch-action:manipulation}
+.pad button:active{transform:scale(.93)}.pad button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+b.n{color:var(--mint)}
+@media(max-width:900px){body{grid-template-columns:1fr}}
+</style></head><body>
+<main><h1>Everyone steers the same blob</h1><p class="sub">Each phone pulls one direction. The blob goes where the crowd averages. Reach the flag.</p>
+<canvas id="c" width="900" height="460" aria-label="Obstacle course"></canvas></main>
+<aside class="side"><h2>The crew</h2><div class="crew" id="crew"></div>
+<h2>Your pull</h2><div class="pad"><button class="u" data-k="u" aria-label="Up">▲</button><button class="l" data-k="l" aria-label="Left">◀</button><button class="d" data-k="d" aria-label="Down">▼</button><button class="r" data-k="r" aria-label="Right">▶</button></div>
+<p>Attempts: <b class="n" id="at">1</b> · Best: <b class="n" id="best">–</b></p><small>Arrow keys work too. One bot is a saboteur.</small></aside>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),W=900,H=460;
+const names=['You','Ava','Ben','Cleo','Dev','Esi','Finn','Gus'];const colors=['#ffb627','#6ef0c2','#ff5d8f','#7ab8ff','#c79bff','#ffe66d','#ff9f68','#9be564'];
+const bots=names.slice(1).map((n,i)=>({a:Math.random()*6.28,troll:i===4,v:[0,0]}));
+const mine={u:0,d:0,l:0,r:0};const keymap={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'};
+addEventListener('keydown',e=>{if(keymap[e.key]){mine[keymap[e.key]]=1;e.preventDefault()}});addEventListener('keyup',e=>{if(keymap[e.key])mine[keymap[e.key]]=0});
+document.querySelectorAll('.pad button').forEach(b=>{b.onpointerdown=()=>mine[b.dataset.k]=1;b.onpointerup=b.onpointerleave=()=>mine[b.dataset.k]=0});
+const crew=document.getElementById('crew');crew.innerHTML=names.map((n,i)=>`<div><span style="color:${colors[i]}">${n}</span><i id="a${i}"></i></div>`).join('');
+let B={x:60,y:H/2},t0=performance.now(),att=1,best=null,flash=0;const goal={x:850,y:H/2};
+const bars=[{x:300,s:1.6,p:0},{x:470,s:-2,p:2},{x:640,s:2.2,p:4}];
+const arrow=(v)=>{const m=Math.hypot(...v);if(m<.2)return'·';const a=Math.atan2(v[1],v[0]);return['→','↘','↓','↙','←','↖','↑','↗'][Math.round(a/(Math.PI/4)+8)%8]};
+function step(now){
+ const all=[[(mine.r-mine.l),(mine.d-mine.u)]];
+ bots.forEach(b=>{b.a+=(Math.random()-.5)*.35;const gx=goal.x-B.x,gy=goal.y-B.y,g=Math.atan2(gy,gx);const ang=b.troll?g+Math.PI+Math.sin(now/900):g+Math.sin(b.a)*1.3;b.v=[Math.cos(ang),Math.sin(ang)];all.push(b.v)});
+ all.forEach((v,i)=>document.getElementById('a'+i).textContent=arrow(v));
+ const ax=all.reduce((s,v)=>s+v[0],0)/all.length,ay=all.reduce((s,v)=>s+v[1],0)/all.length;
+ B.x=Math.max(16,Math.min(W-16,B.x+ax*3.4));B.y=Math.max(16,Math.min(H-16,B.y+ay*3.4));
+ bars.forEach(b=>{b.p+=.02;b.y=H/2+Math.sin(b.p*b.s)*170;if(Math.abs(B.x-b.x)<24&&Math.abs(B.y-b.y)<62)reset(false)});
+ if(Math.hypot(B.x-goal.x,B.y-goal.y)<30){const s=((now-t0)/1000).toFixed(1)+'s';best=best&&parseFloat(best)<parseFloat(s)?best:s;document.getElementById('best').textContent=best;reset(true)}
+ return all}
+function reset(win){flash=30;if(!win){att++;document.getElementById('at').textContent=att}B={x:60,y:H/2};t0=performance.now()}
+function draw(all){x.clearRect(0,0,W,H);
+ x.fillStyle='#3a2077';x.fillRect(0,H/2-3,W,6);
+ bars.forEach(b=>{x.fillStyle='#ff5d8f';x.beginPath();x.roundRect(b.x-12,b.y-56,24,112,8);x.fill()});
+ x.fillStyle='#6ef0c2';x.fillRect(goal.x-3,goal.y-50,6,100);x.beginPath();x.moveTo(goal.x+3,goal.y-50);x.lineTo(goal.x+46,goal.y-34);x.lineTo(goal.x+3,goal.y-18);x.fill();
+ all.forEach((v,i)=>{const a=Math.atan2(v[1],v[0]),m=Math.hypot(...v);if(m<.2)return;x.strokeStyle=colors[i];x.lineWidth=4;x.lineCap='round';x.beginPath();x.moveTo(B.x+Math.cos(a)*26,B.y+Math.sin(a)*26);x.lineTo(B.x+Math.cos(a)*(26+16*m),B.y+Math.sin(a)*(26+16*m));x.stroke()});
+ x.fillStyle=flash>0?'#fff':'#ffb627';if(flash>0)flash--;x.beginPath();x.arc(B.x,B.y,20+Math.sin(performance.now()/180)*1.5,0,7);x.fill();
+ x.fillStyle='#2a1458';x.beginPath();x.arc(B.x-6,B.y-3,3.5,0,7);x.arc(B.x+6,B.y-3,3.5,0,7);x.fill()}
+(function loop(n){draw(step(n));requestAnimationFrame(loop)})(performance.now());
+</script></body></html>

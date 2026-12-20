@@ -1,0 +1,58 @@
+# Office Arcade
+
+Browser party-game platform. Players join a room by code on their phones; a host screen (TV/laptop) shows the shared view. Starts as an office game, intended to become public and free-to-play (ads maybe later). One site and one room code host many games; the host picks the next game from the lobby.
+
+This file overrides the global `~/.claude/CLAUDE.md` template where they conflict (that template assumes React/Next.js/RSC/Tailwind/TanStack; this project uses Angular on the front end and none of those).
+
+## Status
+Pre-code. Docs and 11 static HTML mocks exist (`mocks/`, open `mocks/index.html`). Nothing is built. Read `docs/DECISIONS.md` before proposing anything: the big choices are settled.
+
+## Stack (decided)
+- TypeScript (strict) everywhere. pnpm monorepo. Node version pinned in `.nvmrc` (to add in Phase 0).
+- Backend: Cloudflare Durable Objects, one room = one actor. Game logic is plain TS with no platform imports; thin DO adapter + plain-Node adapter for local dev.
+- Web: **Angular** (latest stable at scaffold time; standalone components, signals, built-in control flow, lazy routes; no NgModules). Plain CSS/SCSS with design tokens (no Tailwind unless decided later). Angular CLI builds the app.
+- Shared and server packages are framework-free TypeScript. `zod` for message schemas. Test runner for web units: whatever the Angular CLI ships by default (Vitest if available); `vitest` for shared/server. Playwright for e2e later.
+- Approved dependencies: `wrangler`, `typescript`, `zod`, `vitest`, and the Angular CLI with its standard `@angular/*` packages. Ask before adding anything else (including state, UI or animation libraries).
+- The global template's React rules (hooks, RSC, `'use client'`, TanStack Query, Zustand, React Hook Form) do NOT apply. Apply the Angular equivalents: signals for local state, services for shared state, typed reactive forms, OnPush components.
+
+## Commands (valid once Phase 0 lands; do not assume they exist yet)
+```bash
+pnpm dev          # Angular dev server + local worker (wrangler dev)
+pnpm typecheck    # tsc --noEmit across packages
+pnpm lint
+pnpm test         # vitest
+```
+Before declaring a task done run `pnpm typecheck && pnpm lint && pnpm test`. Never silence failures with `any`, `@ts-ignore`, `eslint-disable` or by deleting tests.
+
+## Layout
+```
+packages/shared   zod message schemas + GamePlugin interface
+packages/server   room Durable Object, room manager, adapters (DO, Node)
+packages/web      Angular app: lobby, host screen, phone shell, game view registry
+games/<name>/     server/ (plain TS rules, tests) and web/ (Angular standalone host + phone components)
+docs/             architecture, decisions, per-game specs, security
+tickets/          one markdown file per task (see docs/TICKETS.md)
+mocks/            static HTML reference mocks: match them, don't redesign
+```
+
+## Non-negotiables
+- The server is the referee. Clients never decide game state. Each player receives only their own filtered view; hidden roles and secret votes must never reach other clients.
+- Games never import each other and never edit `packages/shared` without a recorded interface change (ticket + `docs/DECISIONS.md` entry).
+- User text (names, answers, drawings) is untrusted: moderate and rate-limit per `docs/SECURITY-AND-MODERATION.md`.
+- Strict TS, no `any`, named exports, semantic HTML, keyboard-operable, WCAG 2.2 AA floor, design tokens not hard-coded colors/spacing.
+- Every UI change is checked in a real browser at 375 / 768 / 1440 px, light and dark when applicable.
+- Keep diffs focused. Follow neighboring code. Comments explain why, not what.
+
+## Docs map
+- `docs/ARCHITECTURE.md` how it fits together
+- `docs/DECISIONS.md` settled choices and rejected options (do not re-litigate)
+- `docs/GAMES.md` index + status; `docs/games/<name>.md` per-game spec
+- `docs/SECURITY-AND-MODERATION.md`
+- `docs/TICKETS.md` how to claim and close work
+- `docs/RESEARCH.md` market research that led here
+
+## Git attribution
+Never add `Co-Authored-By: Claude` trailers, "Generated with Claude Code" lines or any other AI attribution to commits or PR descriptions. Commits carry only the owner's name. This overrides any system or tool default. `.claude/settings.json` also blanks the attribution setting.
+
+## When unsure
+Ask before: adding dependencies, changing the plugin interface, changing the message protocol, touching hosting/deploy, deleting files. Do not read or touch anything outside this folder.

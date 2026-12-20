@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whisper Sketch — drawing telephone mock</title>
+<link href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--kraft:#d8b985;--paper:#fbf6e9;--navy:#1f2a55;--tape:#f2c94c;--red:#d9453d}
+*{box-sizing:border-box}body{margin:0;background:var(--kraft);color:var(--navy);font:400 18px/1.4 "Shantell Sans",system-ui,sans-serif;min-height:100vh;padding:32px;display:grid;gap:28px;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+.reveal{display:flex;gap:20px;overflow:auto;padding:12px 4px 28px}
+.sheet{flex:0 0 260px;background:var(--paper);padding:16px;box-shadow:0 6px 0 rgba(31,42,85,.18);position:relative}
+.sheet:nth-child(odd){transform:rotate(-1.6deg)}.sheet:nth-child(even){transform:rotate(1.4deg)}
+.sheet::before{content:"";position:absolute;top:-10px;left:50%;width:70px;height:20px;background:var(--tape);opacity:.8;transform:translateX(-50%) rotate(-3deg)}
+.sheet b{display:block;font-size:14px;margin-bottom:8px}
+.sheet p{margin:0;font-size:22px;font-weight:700;min-height:140px;display:grid;place-items:center;text-align:center}
+.sheet img,.sheet svg{width:100%;height:140px;background:#fff}
+h1{grid-column:1/-1;margin:0;font-size:clamp(28px,4vw,52px)}
+.phone{background:var(--paper);border:8px solid var(--navy);border-radius:32px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.phone h2{margin:0;font-size:20px}
+canvas{width:100%;aspect-ratio:1;background:#fff;border:3px solid var(--navy);border-radius:10px;touch-action:none}
+.row{display:flex;gap:8px}
+button{font:inherit;font-weight:700;border:3px solid var(--navy);background:#fff;color:var(--navy);border-radius:999px;padding:8px 16px;cursor:pointer}
+button.go{background:var(--navy);color:#fff;flex:1}button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.sw{width:34px;height:34px;padding:0;border-radius:50%}
+@media(max-width:900px){body{grid-template-columns:1fr}}
+</style></head><body>
+<h1>“A raccoon doing taxes” became…</h1>
+<section class="reveal" aria-label="Chain reveal">
+ <div class="sheet"><b>Mira wrote</b><p>A raccoon doing taxes</p></div>
+ <div class="sheet"><b>Tom drew</b><svg viewBox="0 0 200 140"><circle cx="100" cy="70" r="40" fill="#999"/><rect x="70" y="60" width="60" height="16" fill="#222"/><rect x="40" y="110" width="120" height="20" fill="#d8b985"/></svg></div>
+ <div class="sheet"><b>Priya guessed</b><p>A burglar at a desk</p></div>
+ <div class="sheet"><b>Sam drew</b><svg viewBox="0 0 200 140"><path d="M20 120 L100 20 L180 120Z" fill="#d9453d"/><circle cx="100" cy="90" r="14" fill="#fff"/></svg></div>
+ <div class="sheet"><b>Joe guessed</b><p>Angry traffic cone</p></div>
+</section>
+<aside class="phone" aria-label="Phone controller">
+ <h2>Draw: “Angry traffic cone”</h2>
+ <canvas id="c" width="600" height="600" aria-label="Drawing pad"></canvas>
+ <div class="row"><button class="sw" style="background:#1f2a55" data-c="#1f2a55" aria-label="Navy"></button><button class="sw" style="background:#d9453d" data-c="#d9453d" aria-label="Red"></button><button class="sw" style="background:#f2c94c" data-c="#f2c94c" aria-label="Yellow"></button><button id="clr">Clear</button></div>
+ <button class="go">Send it · 0:34</button>
+</aside>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');x.lineWidth=10;x.lineCap='round';x.strokeStyle='#1f2a55';let d=false;
+const p=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*600/r.height]};
+c.onpointerdown=e=>{d=true;x.beginPath();x.moveTo(...p(e));c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(d){x.lineTo(...p(e));x.stroke()}};c.onpointerup=()=>d=false;
+document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>x.strokeStyle=b.dataset.c);
+document.getElementById('clr').onclick=()=>x.clearRect(0,0,600,600);
+</script></body></html>

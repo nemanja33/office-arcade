@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who Pushed to Prod? — hidden-role mock (3 phases)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;700&family=Rubik:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0e1b3d;--panel:#16264f;--pager:#ff6a1f;--paper:#f4f1ea;--ok:#5ee6a8;--mute:#9fb0d9}
+*{box-sizing:border-box}body{margin:0;background:var(--navy);color:var(--paper);font:500 18px/1.35 "IBM Plex Sans Condensed",system-ui,sans-serif;min-height:100vh;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) 600px;gap:28px;align-items:start}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,textarea:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.steps{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.steps button{background:var(--panel);border:2px solid transparent;border-radius:999px;padding:8px 18px}
+.steps button[aria-current=step]{background:var(--pager);color:var(--navy);font-weight:700}
+.steps .nav{margin-left:auto;display:flex;gap:8px}.nav button{border-radius:10px;border:2px solid var(--mute)}
+.screen{background:var(--panel);border-radius:22px;padding:28px;min-height:540px;display:grid;gap:18px;align-content:start}
+.banner{background:var(--pager);color:var(--navy);border-radius:14px;padding:14px 20px;font:800 clamp(20px,2.6vw,32px) Rubik;display:flex;justify-content:space-between;gap:12px}
+.screen h2{margin:0;font:800 26px Rubik}.screen p{margin:0}.dim{color:var(--mute)}
+.log{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:16px}.log li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pager);margin-right:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{background:var(--navy);border-radius:14px;padding:14px;display:grid;gap:6px;border:3px solid transparent}
+.card b{display:flex;align-items:center;gap:10px}.av{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font:800 14px Rubik;color:var(--navy)}
+.card.sus{border-color:var(--pager)}
+.tag{font-size:14px;color:var(--ok)}.wait{font-size:14px;color:var(--mute)}
+.bars{display:grid;gap:10px}.bar{display:grid;grid-template-columns:70px 1fr 28px;gap:10px;align-items:center}
+.bar i{display:block;height:18px;border-radius:9px;background:var(--mute);width:var(--w)}.bar.top i{background:var(--pager)}
+.reveal{background:var(--pager);color:var(--navy);border-radius:14px;padding:16px 20px}.reveal b{font:800 22px Rubik}
+.score{display:flex;gap:10px;flex-wrap:wrap}.score span{background:var(--navy);border-radius:10px;padding:6px 12px}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.phone{background:var(--paper);color:var(--navy);border-radius:30px;border:6px solid #000;padding:16px 14px;display:grid;gap:10px;align-content:start;min-height:540px;font-size:16px}
+.phone .who{font-size:13px;color:#5a6483}.phone h3{margin:0;font:800 19px Rubik}
+.role{border-radius:12px;padding:10px 12px;background:var(--navy);color:var(--paper)}.role b{color:var(--pager)}
+.role.p{background:var(--pager);color:var(--navy)}.role.p b{color:var(--navy)}
+textarea{width:100%;font:inherit;border:2px solid var(--navy);border-radius:10px;padding:8px;resize:none;height:84px;background:#fff;color:var(--navy)}
+.send{background:var(--navy);color:var(--paper);border:0;border-radius:10px;padding:10px}
+.v{display:grid;gap:6px}.v button{background:#fff;color:var(--navy);border:2px solid var(--navy);border-radius:10px;padding:8px;text-align:left}
+.v button[aria-pressed=true]{background:var(--pager);border-color:var(--pager);font-weight:700}
+.ali{display:grid;gap:6px;font-size:14px}.ali p{background:#fff;border-radius:8px;padding:6px 8px}
+@media(max-width:1180px){body{grid-template-columns:1fr}}@media(max-width:700px){.phones{grid-template-columns:1fr}}
+</style></head><body>
+<nav class="steps" aria-label="Phase"></nav>
+<main class="screen" id="screen" aria-live="polite"></main>
+<section class="phones" aria-label="Two phones"><div class="phone" id="pe"></div><div class="phone" id="pp"></div></section>
+<script>
+const P=[['Ava','#ffd1a8'],['Ben','#a8d4ff'],['Cleo','#c9ffa8'],['Dev','#ffa8c9'],['Esi','#e0a8ff'],['Finn','#a8fff1']];
+const A={Ava:'Stood there for ages, gave up and had tea instead.',Ben:'Shook my fist at it, honestly.',Cleo:'Waited my turn. Nobody was happy.',Dev:'Somebody put a sign on it. Didn’t help.',Esi:'Just waiting in line like everyone else.',Finn:'Same as Ben. Tragic.'};
+const phases=['1 · Alibis','2 · Discuss','3 · Vote','Result'];let ph=0,mine='Esi';
+const av=n=>{const c=P.find(p=>p[0]===n)[1];return `<span class="av" style="background:${c}">${n[0]}</span>`};
+const log=`<ul class="log"><li>16:58 — Checkout returns 500 for everyone</li><li>16:59 — Commit “tiny css fix” touched 61 files</li><li>17:01 — One of you is lying about where you were</li></ul>`;
+const timers=['0:42','1:15','0:12',''];
+function screen(){
+ const t=timers[ph]?`<span>${timers[ph]}</span>`:'';
+ const head=`<div class="banner"><span>${['Prod is down. Where were you at 16:58?','Who’s lying?','Time to vote','Case closed'][ph]}</span>${t}</div>`;
+ let b='';
+ if(ph===0)b=log+`<p class="dim">Everyone writes one sentence about where they were. Don’t say the place outright. The Pusher doesn’t know it.</p><div class="cards">${P.map(([n],i)=>`<div class="card"><b>${av(n)}${n}</b>${i%3===1?'<span class="wait">Typing…</span>':'<span class="tag">Alibi sent</span>'}</div>`).join('')}</div>`;
+ if(ph===1)b=`<p class="dim">Read them out. Question each other out loud. Phones down.</p><div class="cards">${P.map(([n])=>`<div class="card ${n==='Esi'?'sus':''}"><b>${av(n)}${n}</b><p>“${A[n]}”</p></div>`).join('')}</div>`;
+ if(ph===2)b=`<p class="dim">Secret vote on your phone. 4 of 6 votes are in.</p><div class="cards">${P.map(([n],i)=>`<div class="card"><b>${av(n)}${n}</b>${i<4?'<span class="tag">Voted</span>':'<span class="wait">Deciding…</span>'}</div>`).join('')}</div>`;
+ if(ph===3){const v={Esi:4,Ben:1,Ava:1,Cleo:0,Dev:0,Finn:0};
+  b=`<div class="bars">${Object.entries(v).map(([n,c],i)=>`<div class="bar ${i===0?'top':''}"><span>${n}</span><i style="--w:${c*22}%"></i><b>${c}</b></div>`).join('')}</div>
+  <div class="reveal"><b>Esi pushed to prod.</b><p>The secret was <b>the kitchen, with a broken coffee machine</b>. Esi guessed “the printer room” and missed the bonus.</p></div>
+  <div class="score"><span>Ava +1</span><span>Ben +1</span><span>Cleo +1</span><span>Dev +1</span><span>Finn +1</span><span>Esi +0</span></div>`}
+ document.getElementById('screen').innerHTML=head+b;
+}
+function phones(){
+ const eng=document.getElementById('pe'),pus=document.getElementById('pp');
+ const roleE=`<div class="role"><b>Engineer.</b> Secret: you were in <b>the kitchen</b>. The coffee machine was broken.</div>`;
+ const roleP=`<div class="role p"><b>You are the Pusher.</b> You don’t know where the others were. Listen, blend in.</div>`;
+ const hdr=(w,sub)=>`<span class="who">${w}</span>`;
+ const other=n=>P.filter(p=>p[0]!==n);
+ const vote=(me)=>`<h3>Who pushed it?</h3><div class="v">${other(me).map(([n])=>`<button aria-pressed="${n===mine&&me==='Esi'?false:false}" data-v="${n}">${n}</button>`).join('')}</div>`;
+ let e,p;
+ if(ph===0){e=hdr('Cleo’s phone')+roleE+`<h3>Your alibi</h3><textarea aria-label="Cleo’s alibi">Waited my turn. Nobody was happy.</textarea><button class="send">Send alibi</button><span class="who">Hint the place without naming it.</span>`;
+  p=hdr('Esi’s phone')+roleP+`<h3>Your alibi</h3><textarea aria-label="Esi’s alibi">Just waiting in line like everyone else.</textarea><button class="send">Send alibi</button><span class="who">Stay vague. Copy anyone who sounds sure.</span>`}
+ if(ph===1){const l=`<div class="ali">${P.map(([n])=>`<p><b>${n}:</b> ${A[n]}</p>`).join('')}</div>`;
+  e=hdr('Cleo’s phone')+roleE+`<h3>Talk it out</h3>${l}`;p=hdr('Esi’s phone')+roleP+`<h3>Talk it out</h3>${l}`}
+ if(ph===2){e=hdr('Cleo’s phone')+roleE+vote('Cleo');p=hdr('Esi’s phone')+roleP+vote('Esi')}
+ if(ph===3){e=hdr('Cleo’s phone')+`<h3>You caught the Pusher</h3><p>+1 point.</p>`;
+  p=hdr('Esi’s phone')+`<h3>Caught</h3><p>Last chance: guess the secret place for a bonus point.</p><div class="v"><button>The printer room</button><button>The kitchen</button><button>The roof</button></div>`}
+ eng.innerHTML=e;pus.innerHTML=p;
+ document.querySelectorAll('.v button[data-v]').forEach(b=>b.onclick=()=>{b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+}
+function nav(){const s=document.querySelector('.steps');s.innerHTML=phases.map((n,i)=>`<button ${i===ph?'aria-current="step"':''} data-i="${i}">${n}</button>`).join('')+`<span class="nav"><button id="bk">Back</button><button id="nx">Next phase</button></span>`;
+ s.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>go(+b.dataset.i));document.getElementById('bk').onclick=()=>go(ph-1);document.getElementById('nx').onclick=()=>go(ph+1)}
+function go(i){ph=(i+4)%4;nav();screen();phones()}go(0);
+</script></body></html>
