@@ -2,8 +2,8 @@
 id: 0009
 title: Name and text filter
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0005]
 touches:
@@ -54,7 +54,8 @@ Precompute the comparison forms once in `createTextFilter`, not per call. Keep t
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `packages/server/src/lib/text-filter-words.ts` (data only), `text-filter.ts` (`createTextFilter({familyFriendly = true, extraBlocked})` returning `checkName`, `checkText(raw, {maxLength?})`, `isBlockedWord`; results `{ok:true,text}` or `{ok:false, reason: EMPTY|TOO_LONG|BLOCKED|RESERVED}`), `text-filter.test.ts` (11 tests: names, evasion, no scunthorpe problem, family friendly setting, filters are independent, and more).
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` green (server 33 tests). No `node:` imports in the files. Tests use only invented harmless words (`zork`, `plugh`, `meh`, `xyzzy`) through `extraBlocked`; the only real list entries touched are by a test that checks each list entry blocks itself without quoting them.
+- Word list (the owner MUST review before public launch; the list is one small data file, easy to edit): 45 entries in three groups: strong root matches (3: explicit profanity that does not occur inside ordinary words), strong whole-word entries (26: further profanity, sexual-violence and porn terms, slurs and hate terms; blocked even when family-friendly is off), mild whole-word entries (16: mild profanity and anatomy words, blocked only while family-friendly is on). Reserved names: 9 (host, admin, administrator, moderator, mod, system, server, staff, office arcade).
+- Decisions and deviations: matching works on tokens. Each whitespace-separated word is folded (lowercase, accents stripped, look-alikes `0 1 3 4 5 @ $` mapped, everything but a-z dropped, so `f.u.c.k` collapses), and runs of single characters are joined (`z o r k`). A repeated-letter-reduced form (`baaad` -> `bad`) is only used for entries of 4+ letters, because reducing `ass` gives `as`, a real word. Short or ambiguous words are whole-word only (this is how `Scunthorpe`, `Cockburn`, `Assassin`, `Shiitake`, `Fagan` pass). Known limits: `Niger` the country name and the exact words `rape`, `dyke`, `hitler`, `nazi` are blocked as names; letters from non-Latin scripts are not checked at all (they fold to nothing), and a determined player can still evade with creative spelling; the filter is a first line, with the host kick as the backstop. `checkText` caps at the shared `TEXT_MAX_LENGTH` even if a larger `maxLength` is passed. Reserved check also blocks a name that merely contains a reserved word as a separate word (`Admin Dave`).
+- Follow-up tickets proposed: owner review of the word list before launch (already an open question); optional later ticket for non-Latin script handling.
