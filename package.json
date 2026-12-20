@@ -1,0 +1,25 @@
+{
+  "name": "office-arcade",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24.24.0"
+  },
+  "scripts": {
+    "dev": "node -e \"console.error('pnpm dev is wired in ticket 0028 (dev command and proxy).'); process.exit(1)\"",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "eslint . && pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  }
+}

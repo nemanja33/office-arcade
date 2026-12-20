@@ -9,3 +9,5 @@ CLAUDE.local.md
 coverage/
 .angular/
 .DS_Store
+playwright-report/
+test-results/

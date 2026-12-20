@@ -2,8 +2,8 @@
 id: 0001
 title: Monorepo root tooling
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: []
 touches:
@@ -65,7 +65,7 @@ A fresh clone can `pnpm install` and run `pnpm typecheck`, `pnpm lint`, `pnpm te
 - `pnpm dev; echo $?`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `package.json` (scripts, `packageManager: pnpm@12.30.1`, pinned devDeps eslint 10.17.0, prettier 3.10.3, typescript 6.0.3, typescript-eslint 8.76.0, vitest 5.1.2), `pnpm-workspace.yaml` (`packages/*`), `pnpm-lock.yaml`, `tsconfig.base.json` (strict flags, `@office-arcade/shared` and `@games/*` paths, `files: []` so `--showConfig` works), `eslint.config.js` (exported `baseRules`, `sharedBlock`, `serverBlock`, `gamesServerBlock` for packages to extend), `prettier.config.js`, `.prettierignore`, `.editorconfig`, `.nvmrc` (24.24.0), `.gitignore` (+`playwright-report/`, `test-results/`).
+- Commands run and results: `pnpm install --frozen-lockfile` ok; `pnpm typecheck`, `lint`, `test`, `format:check` exit 0 (no workspace packages yet, so `pnpm -r` reports "No projects matched"); `pnpm dev` exits 1 with the 0028 message. Layering proof: temporary files failed lint with `no-restricted-imports` (`ws` in `server/src/room`; `@angular/*` and `@games/*` in `games/foo/server`; relative import of `server` from `shared`), plus `no-explicit-any`, `ban-ts-comment` (`@ts-ignore`) and default-export errors; files removed. `git check-ignore` confirms every required pattern.
+- Decisions and deviations: Node pinned to 24.24.0, not the current 24.14.0 install: Angular 22 CLI/core require `^22.22.3 || ^24.15.0 || >=26` (npm `engines`). `engines.node` is `>=24.24.0`. TypeScript is 6.0.3, not latest 7.x: `typescript-eslint` 8.76 supports `<6.1` and Angular 22's compiler-cli requires `>=6.0 <6.1`. `@types/node` is not added (not approved); the Node adapter ticket (0016) will need it and should ask. Markdown (`*.md`), `docs`, `tickets`, `.claude` and `mocks` are in `.prettierignore` so format checks do not rewrite docs. ESLint ignores `packages/web` and `games/*/web` (0003 owns it). pnpm was missing on the machine; installed with `corepack enable` (owner approved); pnpm store lives in `/run/media/dothog/New Volume/.pnpm-store`. Run `nvm use` (24.24.0) first.
+- Follow-up tickets proposed: none. 0016 must request `@types/node`.
