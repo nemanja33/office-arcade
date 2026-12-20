@@ -2,8 +2,8 @@
 id: 0007
 title: Room codes, seeded RNG, injectable clock
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: S
 depends_on: [0005, 0006]
 touches:
@@ -59,7 +59,7 @@ Collision handling is the adapter's job (it knows which codes exist); this ticke
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `packages/shared/src/rng/seeded-rng.ts` (`createSeededRng(seed | {state})`, mulberry32, state is one uint32), `packages/shared/src/testing/test-ctx.ts` (`createTestCtx`, `TestCtx` with `advance`/`setNow`, counter ids `id1`, `id2`, default `moderate` accepts everything), their tests; exports added to `packages/shared/src/index.ts`. Server `lib/`: `clock.ts` (`Clock`, `systemClock`, `createManualClock`), `system-rng.ts` (`createSystemRng`, seeded from `globalThis.crypto.getRandomValues`), `room-code.ts` (`generateRoomCode(rng, isTaken, isBlocked?, maxAttempts = 50)`, `RoomCodeExhaustedError`) and tests.
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` exit 0 (shared 101 tests, server 11). `grep -rn 'Date.now\|Math.random' packages/shared/src packages/server/src` shows only `packages/server/src/lib/clock.ts`. 5000 generated codes all match `^[A-HJ-NP-Z]{4}$`.
+- Decisions and deviations: generator is mulberry32 (recorded in the file header). `int` and `pick` throw `RangeError` on invalid bounds or empty arrays. `createTestCtx` returns a `now` getter so tests can move time. One comment in `packages/shared/src/plugin/types.ts` (0006's file) was reworded so the grep criterion passes; no code change. `createSystemRng` is not cryptographic: tokens must come from another source (adapters, 0010).
+- Follow-up tickets proposed: none.

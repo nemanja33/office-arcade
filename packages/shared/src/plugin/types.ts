@@ -34,7 +34,7 @@ export interface CtxPlayer {
 export type ModerationResult =
   { readonly ok: true; readonly text: string } | { readonly ok: false };
 
-/** Everything a game may know about the outside world. Games use this, never Date.now or Math.random. */
+/** Everything a game may know about the outside world. Games use this, never the wall clock or unseeded randomness. */
 export interface Ctx {
   /** Epoch milliseconds from the room's injectable clock. */
   readonly now: number;
