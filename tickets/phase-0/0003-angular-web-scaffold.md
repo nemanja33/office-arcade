@@ -2,8 +2,8 @@
 id: 0003
 title: Angular 22 web scaffold
 role: angular-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0001]
 touches:
@@ -56,7 +56,8 @@ Prefer `ng generate` for boilerplate. Note the e2e folder is `packages/web/e2e/`
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `packages/web` created with `ng new` (Angular CLI 22.3.2, plain CSS, no SSR, Vitest, zoneless by default in v22 so no zone provider or `zone.js`). `package.json` (`@office-arcade/web`, scripts `start`, `build`, `typecheck`, `lint`, `test`, `test:e2e`), `angular.json` (styles `src/styles/index.css`; unit-test include also globs `../../games/*/web/**/*.spec.ts`), tsconfigs extending `tsconfig.base.json` with the `@office-arcade/shared` and `@games/*` aliases and games web globs, `eslint.config.js` (angular-eslint TS + template + accessibility rules, root `baseRules`, no server/ws/cloudflare imports), `playwright.config.ts` + `e2e/axe.ts` + `e2e/smoke.spec.ts`, `src/app/{app.ts,app.config.ts,app.routes.ts}` (lazy `/`, `/host/:code`, `/play/:code`, `withComponentInputBinding`), stub pages in `features/{join,host,phone}/pages/`, `games/registry.ts` (typed empty `gameRegistry`), `core/` and `shared/` (`.gitkeep`), `styles/index.css` (empty, 0019). Two specs (3 tests).
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` all green (web 3 tests, shared 1, server 1). `pnpm --filter @office-arcade/web build` ok, three lazy chunks (join-page, host-page, phone-page), initial 198 kB raw. `grep -r zone.js packages/web/package.json packages/web/angular.json` returns nothing. Lint proof: a temp `<button><img src="x"></button>` template failed with `@angular-eslint/template/alt-text`, a temp `v: any` failed with `no-explicit-any` (files removed). `pnpm --filter @office-arcade/web test:e2e` passed: 1 test, axe WCAG 2.2 AA zero violations and no console errors on `/`. Routes `/host/ABCD` and `/play/ABCD` are only verified through the build's lazy chunks and routing config, not loaded in a browser (the stubs are replaced by 0023 and 0024).
+- Browsers: `pnpm --filter @office-arcade/web exec playwright install chromium` (downloads to `~/.cache/ms-playwright`).
+- Decisions and deviations: (1) `pnpm-workspace.yaml` (outside `touches`) gained `allowBuilds` entries set to `false` for `@parcel/watcher`, `lmdb`, `msgpackr-extract`, matching what the Angular CLI generates; pnpm 12 refuses to install without a decision. (2) `packages/web/package.json` has `"type": "module"` so ESLint loads its ESM config without a warning. (3) Exact pinned Angular versions (22.3.2), `typescript` 6.0.3 (Angular 22 compiler requires `>=6.0 <6.1`). (4) `jsdom` `^31.0.0` kept as the Angular CLI generated it for Vitest. (5) The root ESLint config ignores `packages/web`; the web config reuses only `baseRules`, so root layering blocks for shared/server/games are not applied to web. (6) `games/*/web` files are in the web tsconfig, ESLint is run from `packages/web` so those games' files outside that folder are not yet linted (`eslint .` only covers `packages/web`); proposed follow-up. (7) The e2e folder is `packages/web/e2e/`; the rule glob `e2e/**` in `.claude/rules/testing-web.md` does not match it, propose `packages/web/e2e/**`. (8) `ng new` set up `.prettierrc`, `.vscode` etc. which were not copied.
+- Follow-up tickets proposed: lint `games/*/web/**` from the web ESLint config when the first game web ticket lands; update the `e2e/**` rule glob in `.claude/rules/testing-web.md`.

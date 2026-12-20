@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": [], "noEmit": false },
+  "include": ["src/**/*.ts", "../../games/*/web/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts", "../../games/*/web/**/*.spec.ts"]
+}
