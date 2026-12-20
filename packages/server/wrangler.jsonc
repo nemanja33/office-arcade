@@ -1,0 +1,5 @@
+{
+  "name": "office-arcade",
+  "main": "src/adapters/do/worker.ts",
+  "compatibility_date": "2026-12-20",
+}

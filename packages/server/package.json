@@ -1,0 +1,20 @@
+{
+  "name": "@office-arcade/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:node": "node -e \"console.error('dev:node is wired in ticket 0016 (Node adapter).'); process.exit(1)\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "deploy": "node -e \"console.error('deploys are owner-run, see ticket 0031'); process.exit(1)\""
+  },
+  "dependencies": {
+    "@office-arcade/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

@@ -2,8 +2,8 @@
 id: 0002
 title: Server and shared package skeletons
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0001]
 touches:
@@ -55,7 +55,7 @@ Read the current Wrangler docs for config format before writing `wrangler.jsonc`
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `packages/shared` (package.json, tsconfig, vitest config with alias mirror, eslint config re-exporting root, `src/index.ts` = `export {}`, smoke test). `packages/server` (same plus `wrangler.jsonc` stub: name `office-arcade`, main `src/adapters/do/worker.ts`, `compatibility_date` 2026-12-20, no bindings; scripts `dev`, `dev:node`, `typecheck`, `lint`, `test`, `deploy`; `src/{room,games,adapters/do,adapters/node,lib}` with `.gitkeep`; smoke test imports `@office-arcade/shared`). Server tsconfig, ESLint and Vitest include `../../games/*/server/**`. `wrangler` 4.176.0 added as a server devDependency.
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` green (one test in each package). A temp `const bad: number = 'x'` in shared failed root typecheck with TS2322 (reverted); a temp import of a missing export from `@office-arcade/shared` in server failed with TS2305 (alias resolves in tsc). `pnpm --filter @office-arcade/server exec wrangler --version` prints 4.176.0; `wrangler types` ran without a Cloudflare login (output file `worker-configuration.d.ts` deleted, not committed; `types: []` in tsconfig so nothing uses it yet; 0017 decides whether to generate it). `pnpm --filter @office-arcade/server run deploy` prints the owner-run message and exits 1. Note: use `pnpm run deploy`; bare `pnpm deploy` is a built-in pnpm command.
+- Decisions and deviations: (1) Two edits outside `touches`, both required to make the ticket pass: `pnpm-workspace.yaml` gained `allowBuilds: {esbuild: true, workerd: true}` (pnpm 12 refuses to install otherwise; approved via `pnpm approve-builds`), and `tsconfig.base.json` dropped `baseUrl` (deprecated in TypeScript 6, error TS5101) and now uses `./`-prefixed `paths`. (2) `shared` package scripts use per-package `eslint.config.js` that re-exports the root config. (3) Server vitest inlines `@office-arcade/shared` so the TS-source `exports` resolves; `exports` pointing at `.ts` works in Vitest and tsc, 0003 should check Angular. (4) No `@types/node` (not approved); `types: []` so Node globals are unavailable until asked.
+- Follow-up tickets proposed: none.

@@ -13,10 +13,9 @@
     "skipLibCheck": false,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-    "baseUrl": ".",
     "paths": {
-      "@office-arcade/shared": ["packages/shared/src/index.ts"],
-      "@games/*": ["games/*"]
+      "@office-arcade/shared": ["./packages/shared/src/index.ts"],
+      "@games/*": ["./games/*"]
     }
   }
 }
