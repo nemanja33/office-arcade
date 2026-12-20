@@ -2,8 +2,8 @@
 id: 0015
 title: Bot seat filling and bot driving
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: S
 depends_on: [0014]
 touches:
@@ -52,7 +52,7 @@ Reply All says bots fill empty seats; whether to disclose bots to players is a p
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: new `room/bots.ts` (`BOT_NAMES` 12 fixed names, `botsNeeded`, `addBots`, `removeBots`, `humanCount`), `room/bots.test.ts` (10 tests), and `room/game-runner.ts` (start fills bots; `back_to_lobby` removes them; new exported `driveBots`, called after every operation from `applyPlayerStatusHooks`; the plugin-call helper became generic `callWithRng`).
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` exit 0 (server 158 tests). Named tests present: `fill to minimum`, `bot cap`, `bots leave with the game`, `bots drive game`, `bot loop is bounded`, `game views do not mark bots`, plus contained failures from a throwing or invalid bot policy and plugins without bots.
+- Decisions and deviations: (1) Product choice for the owner: bots are disclosed in the player list (`RoomView.players[].isBot` is true, names start with `Bot `); game views carry no bot marker. (2) A game needs at least one human; zero humans is `INVALID` even if bots could fill (the 0014 test for too few players was updated to that rule). (3) Fill rule: `max(0, min(minPlayers, maxPlayers) - humans)`; plugins without `bots` need `humans >= min`. (4) Security fix outside `touches`: `lobby.ts` token lookup now ignores bots and empty tokens. Bots have an empty token, and a join with an empty token (blocked by the wire schema, but not by the reducer) would have bound the connection as a bot; a test caught it. (5) Bots act immediately after each step, with the iteration cap `manifest.players.max * 4` (32 for the placeholder), logged once as `bots.loop_capped`. (6) A bot's decision advances the game's saved rng, so a hibernated room continues identically. (7) Bot scores are kept through `results` and dropped with the bots on return to the lobby.
+- Follow-up tickets proposed: none.

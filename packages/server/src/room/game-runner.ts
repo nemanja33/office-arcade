@@ -13,6 +13,7 @@ import {
   type Step,
   type Viewer,
 } from '@office-arcade/shared';
+import { addBots, botsNeeded, humanCount, removeBots } from './bots';
 import { commit, reject } from './lobby';
 import { transition } from './phase';
 import type { RoomEnv } from './room-env';
@@ -61,24 +62,21 @@ function viewerOf(identity: Identity): Viewer {
   return identity.kind === 'host' ? { kind: 'host' } : { kind: 'player', id: identity.id };
 }
 
-type Outcome =
-  | { readonly ok: true; readonly step: Step<unknown>; readonly rngState: number }
-  | { readonly ok: false };
+type Outcome<T = Step<unknown>> =
+  { readonly ok: true; readonly value: T; readonly rngState: number } | { readonly ok: false };
 
-/** Runs one plugin handler. Never throws: a throw (or non-JSON state in debug mode) is a failure. */
-function callPlugin(
+/** Runs one plugin call with the game's saved rng. Never throws: a throw is a contained failure. */
+function callWithRng<T>(
   state: RoomState,
   env: RoomEnv,
-  plugin: AnyGamePlugin,
   game: GameSlot,
-  call: (ctx: Ctx) => Step<unknown>,
+  call: (ctx: Ctx) => T,
   event: string,
-): Outcome {
+): Outcome<T> {
   const rng = createSeededRng({ state: game.rngState });
   try {
-    const step = call(buildCtx(state, env, rng));
-    if (env.debug) assertJsonRoundTrip(step.state);
-    return { ok: true, step, rngState: rng.state() };
+    const value = call(buildCtx(state, env, rng));
+    return { ok: true, value, rngState: rng.state() };
   } catch {
     // The error text could carry user data, so only the event and game id are logged.
     env.log?.({
@@ -90,6 +88,28 @@ function callPlugin(
     });
     return { ok: false };
   }
+}
+
+/** Like `callWithRng` for handlers that return a `Step`; in debug mode the state must be JSON-safe. */
+function callPlugin(
+  state: RoomState,
+  env: RoomEnv,
+  _plugin: AnyGamePlugin,
+  game: GameSlot,
+  call: (ctx: Ctx) => Step<unknown>,
+  event: string,
+): Outcome {
+  return callWithRng(
+    state,
+    env,
+    game,
+    (ctx) => {
+      const step = call(ctx);
+      if (env.debug) assertJsonRoundTrip(step.state);
+      return step;
+    },
+    event,
+  );
 }
 
 /** Ends the running game: scores are added to the room totals and the room moves to `results`. */
@@ -132,11 +152,11 @@ function commitStep(
 ): RoomState {
   const slot: GameSlot = {
     ...game,
-    state: outcome.step.state,
+    state: outcome.value.state,
     rngState: outcome.rngState,
     failures: 0,
   };
-  return applyEffects({ ...state, game: slot }, outcome.step.effects);
+  return applyEffects({ ...state, game: slot }, outcome.value.effects);
 }
 
 /** Counts a plugin failure; the third in a row ends the game with the scores as they stand. */
@@ -163,8 +183,15 @@ function handleStart(state: RoomState, conn: Conn, env: RoomEnv): RoomResult {
   const plugin = state.selectedGameId === null ? undefined : env.registry.get(state.selectedGameId);
   if (!plugin) return reject(state, conn, 'INVALID', 'start_game');
   const { min, max } = plugin.manifest.players;
-  if (state.players.length < min || state.players.length > max)
+  const humans = humanCount(state);
+  // Bots fill empty seats up to the minimum, but a game needs at least one human, and plugins
+  // without a bot policy need real players.
+  if (humans < 1 || humans > max || (humans < min && !plugin.bots)) {
     return reject(state, conn, 'INVALID', 'start_game');
+  }
+  const withBots = addBots(state, env, plugin.bots ? botsNeeded(humans, min, max) : 0);
+  if (withBots.players.length < min) return reject(state, conn, 'INVALID', 'start_game');
+  state = withBots;
 
   const rng = createSeededRng(env.rng.int(4_294_967_296));
   let step: Step<unknown>;
@@ -222,7 +249,7 @@ function handleIntent(
       sends: [...failed.sends, { to: conn.id, msg: errorFor('INVALID', 'game') }],
     };
   }
-  if (outcome.step.state === game.state && outcome.step.effects.length === 0) {
+  if (outcome.value.state === game.state && outcome.value.effects.length === 0) {
     // Rejected or no-op intent: nothing to tell anyone, but keep the rng position.
     return makeResult({ ...state, game: { ...game, rngState: outcome.rngState, failures: 0 } });
   }
@@ -255,7 +282,7 @@ export function handleGameMessage(
     case 'back_to_lobby':
       if (!isHost(conn)) return reject(state, conn, 'FORBIDDEN', 'back_to_lobby');
       if (state.phase !== 'results') return reject(state, conn, 'PHASE', 'back_to_lobby');
-      return commit(transition(state, 'lobby'), env);
+      return commit(transition(removeBots(state), 'lobby'), env);
   }
 }
 
@@ -273,7 +300,7 @@ export function handleGameTimer(state: RoomState, timerId: string, env: RoomEnv)
     'game.timer_failed',
   );
   if (!outcome.ok) return commit(recordFailure(state, game, env), env);
-  if (outcome.step.state === game.state && outcome.step.effects.length === 0) {
+  if (outcome.value.state === game.state && outcome.value.effects.length === 0) {
     return makeResult({ ...state, game: { ...game, rngState: outcome.rngState, failures: 0 } });
   }
   return commit(commitStep(state, game, outcome), env);
@@ -306,10 +333,8 @@ export function applyPlayerStatusHooks(
 ): RoomResult {
   let current = result.state;
   if (current.game === null || current.phase !== 'playing') return result;
-  const changes = statusChanges(before, current);
-  if (changes.length === 0) return result;
 
-  for (const { playerId, status } of changes) {
+  for (const { playerId, status } of statusChanges(before, current)) {
     const game = current.game;
     if (game === null) break; // the game ended while handling an earlier change
     const plugin = env.registry.get(game.id);
@@ -325,7 +350,67 @@ export function applyPlayerStatusHooks(
     );
     current = outcome.ok ? commitStep(current, game, outcome) : recordFailure(current, game, env);
   }
+  current = driveBots(current, env);
+  if (current === result.state) return result;
   return { ...result, state: current, alarmAt: nextDueAt(current.timers) };
+}
+
+/**
+ * Lets every bot act until none has anything to do. Bots act immediately (no human-like delay).
+ * A faulty policy that always returns an intent is stopped after `players.max * 4` actions.
+ */
+export function driveBots(state: RoomState, env: RoomEnv): RoomState {
+  let current = state;
+  const plugin = current.game === null ? undefined : env.registry.get(current.game.id);
+  if (!plugin?.bots || !current.game) return current;
+  const policy = plugin.bots;
+  const cap = plugin.manifest.players.max * 4;
+  let actions = 0;
+
+  for (;;) {
+    let progressed = false;
+    for (const bot of current.players.filter((p) => p.isBot)) {
+      const game = current.game;
+      if (game === null || current.phase !== 'playing') return current;
+      const decided = callWithRng(
+        current,
+        env,
+        game,
+        (ctx) => policy.decide(game.state, bot.id, ctx),
+        'game.bot_failed',
+      );
+      if (!decided.ok) continue;
+      current = { ...current, game: { ...game, rngState: decided.rngState } };
+      if (decided.value === null) continue;
+
+      if (actions >= cap) {
+        env.log?.({
+          level: 'warn',
+          event: 'bots.loop_capped',
+          roomCode: current.code,
+          gameId: game.id,
+          count: actions,
+        });
+        return current;
+      }
+      actions++;
+      progressed = true;
+      const parsed = plugin.intentSchema.safeParse(decided.value);
+      const slot = current.game;
+      if (!parsed.success || slot === null) continue;
+      const intent: unknown = parsed.data;
+      const outcome = callPlugin(
+        current,
+        env,
+        plugin,
+        slot,
+        (ctx) => plugin.onIntent(slot.state, { kind: 'player', id: bot.id }, intent, ctx),
+        'game.bot_intent_failed',
+      );
+      current = outcome.ok ? commitStep(current, slot, outcome) : recordFailure(current, slot, env);
+    }
+    if (!progressed) return current;
+  }
 }
 
 /**

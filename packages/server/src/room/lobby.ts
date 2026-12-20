@@ -28,7 +28,9 @@ export function tokensEqual(a: string, b: string): boolean {
 /** Looks through every player so the time taken does not reveal which token matched. */
 function findPlayerByToken(state: RoomState, token: string): PlayerRecord | undefined {
   let found: PlayerRecord | undefined;
-  for (const p of state.players) if (tokensEqual(p.token, token)) found = p;
+  // Bots have no token (it is empty), so they and empty tokens can never be claimed.
+  if (token.length === 0) return undefined;
+  for (const p of state.players) if (!p.isBot && tokensEqual(p.token, token)) found = p;
   return found;
 }
 

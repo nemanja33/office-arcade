@@ -100,7 +100,7 @@ describe('game runner', () => {
     expect(s.errorCode('host')).toBe('PHASE');
   });
 
-  it('start refuses without a selected game, too few and too many players', () => {
+  it('start refuses without a selected game, without humans and with too many players', () => {
     const none = new TestSession();
     none.joinHost('host');
     none.joinPlayer('a', 'Ann');
@@ -108,14 +108,15 @@ describe('game runner', () => {
     none.send('host', { v, t: 'start_game' });
     expect(none.errorCode('host')).toBe('INVALID');
 
-    const few = new TestSession();
-    few.joinHost('host');
-    few.joinPlayer('a', 'Ann');
-    few.send('host', { v, t: 'select_game', gameId: 'placeholder' });
-    few.send('host', { v, t: 'start_game' });
-    expect(few.errorCode('host')).toBe('INVALID');
-    expect(few.state.phase).toBe('lobby');
-    expect(few.state.game).toBeNull();
+    // no humans at all: bots alone never start a game
+    const empty = new TestSession();
+    empty.joinHost('host');
+    empty.send('host', { v, t: 'select_game', gameId: 'placeholder' });
+    empty.send('host', { v, t: 'start_game' });
+    expect(empty.errorCode('host')).toBe('INVALID');
+    expect(empty.state.phase).toBe('lobby');
+    expect(empty.state.game).toBeNull();
+    expect(empty.state.players).toEqual([]);
 
     const many = new TestSession();
     many.joinHost('host');
