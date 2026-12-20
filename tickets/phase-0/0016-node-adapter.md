@@ -2,7 +2,7 @@
 id: 0016
 title: Node adapter (ws) running the same room
 role: platform-engineer
-status: blocked
+status: todo
 owner:
 size: M
 depends_on: [0014]
@@ -29,11 +29,10 @@ read_first:
 ## Goal
 A plain-Node server runs the exact same room code with real WebSockets and the same HTTP create endpoint, so `pnpm --filter @office-arcade/server dev:node` gives a full local backend and e2e tests need no Cloudflare.
 
-## Blocking question for the owner
-May we add `ws` and `@types/ws` to `packages/server` for the Node adapter (named in `packages/server/CLAUDE.md`, absent from the root approved list)? And may we add `tsx` as a dev dependency if Node's native TypeScript type stripping cannot run the workspace code? Until answered, do not install anything.
+## Owner approval
+Approved by the owner (2026-12-20): add `ws` and `@types/ws` to `packages/server`. `tsx` may be added as a dev dependency only if Node's native TypeScript type stripping cannot run the workspace code (aliases, extensionless imports); record why native stripping failed in the handoff. Nothing else may be added.
 
 ## Context
-- **Blocked on owner approval.** `ws` (and `@types/ws`) are named in `packages/server/CLAUDE.md` as the Node adapter stack but are not in the approved dependency list in the root `CLAUDE.md`. Node has no built-in WebSocket server. Question for the owner: *May we add `ws` and `@types/ws` to `packages/server`? Also, if Node's native TypeScript type stripping cannot run the workspace code (aliases, extensionless imports), may we add `tsx` as a dev dependency to run `dev:node`?* When the owner answers yes, set `status: todo` and record the approval line in this ticket's Context before installing anything.
 - `pnpm-lock.yaml` may conflict with other dependency-touching tickets: regenerate with `pnpm install` after a rebase, never hand-merge.
 - Serves `POST /api/rooms` (creates a room: generate a code with 0007 using the filter predicate from 0009, check it is not in use, create via `createRoom`, return `CreateRoomResponse`) and WebSocket upgrades at `/ws/:code` (unknown code -> HTTP 404, never creates). In-memory room map keyed by code lives in this adapter only; rooms are removed when empty after a short grace (config).
 - Per-frame pipeline from `.claude/rules/protocol-and-validation.md`: byte-size cap (0008) before parsing -> `parseClientFrame` -> per-connection token bucket + abuse tracker (0008) -> room. `ping` text frames answered with `pong`. Violations drop; repeated abuse closes the socket.

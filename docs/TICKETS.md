@@ -12,7 +12,7 @@ Tickets are the unit of work for a swarm of coding agents. They are not written 
 7. **Right role, right tools.** Each ticket names the agent role (`.claude/agents/<role>.md`). Reviewers are read-only.
 
 ## File name
-`tickets/<id>-<slug>.md`, ids zero-padded: `0003-room-durable-object.md`. Start from `tickets/_TEMPLATE.md`.
+`tickets/<phase>/<id>-<slug>.md` (Phase 0 lives in `tickets/phase-0/`), ids zero-padded: `0003-room-durable-object.md`. Start from `tickets/_TEMPLATE.md`.
 
 ## Template (also in `tickets/_TEMPLATE.md`)
 ```markdown

@@ -5,7 +5,7 @@ role: angular-engineer
 status: todo
 owner:
 size: M
-depends_on: [0006, 0019, 0020, 0022]
+depends_on: [0006, 0019, 0020, 0022, 0032]
 touches:
   - packages/web/src/app/features/host/**
 must_not_touch:
@@ -16,6 +16,7 @@ must_not_touch:
   - packages/shared/**
   - games/**
 read_first:
+  - mocks/shell/host-lobby.html
   - CLAUDE.md
   - packages/web/CLAUDE.md
   - docs/DESIGN.md
@@ -34,7 +35,7 @@ The host's TV or laptop shows the room code large, a join QR and link, the live 
 - Lobby content only (phase `lobby`). A clearly marked `@switch (room().phase)` seam renders a `<!-- game outlet: 0025 -->` placeholder for `playing` and `results`; 0025 replaces it.
 - Shows: code (very large, letter-spaced, `aria-label` spelling the letters), the join URL (`<origin>/play/<CODE>`) as visible text, the QR (0022), player list (name, connected/disconnected as text, bot marker), counts "n of max players", `Lock room`/`Unlock room` toggle button, a `Kick <name>` button per player (words, not icons; confirms inline before acting), a game picker built from `GAME_MANIFESTS` (radio group, each showing title, blurb, player range), a `Start game` button disabled with visible reason text until a game is selected and the participant count (humans + bot fill from 0015) is within range. Sends `kick`, `lock`, `select_game`, `start_game`.
 - States: connecting, reconnecting banner (`aria-live="polite"`), rejected (`NOT_FOUND`: "This room has ended. Start a new one." with link to `/`), error. Empty list: "Waiting for players. Scan the code or go to <url> and enter <CODE>."
-- Read from across a room: large type, high contrast, nothing essential in small text. Design reference: there is no shell mock (the 11 mocks in `mocks/` are per-game); match `docs/DESIGN.md` and use `mocks/index.html` only for overall feel.
+- Read from across a room: large type, high contrast, nothing essential in small text. Design reference: match `mocks/shell/host-lobby.html` from 0032 and `docs/DESIGN.md`.
 
 ## Non-goals
 - No game views (0025), no results (0027), no QR logic (0022), no settings beyond lock.
@@ -45,7 +46,7 @@ The host's TV or laptop shows the room code large, a join QR and link, the live 
 - [ ] Selecting a game sends `select_game`; `Start game` is disabled with a visible reason when none is selected or the count is out of range, and sends `start_game` when enabled. Proof: tests `game picker`, `start gating`.
 - [ ] No tokens or connection ids are rendered or put in the DOM. Proof: test `no secrets in dom`.
 - [ ] `NOT_FOUND` rejection shows the recovery message and a link to `/`; reconnecting shows the banner. Proof: tests `room ended`, `reconnecting banner`.
-- [ ] (UI) Matches `docs/DESIGN.md` host-screen rules (there is no shell mock (the 11 mocks in `mocks/` are per-game); match `docs/DESIGN.md` and use `mocks/index.html` only for overall feel); checked in a real browser at 375 / 768 / 1440 px (light and dark where the shell supports it), console clean, keyboard pass, accessibility snapshot clean; screenshots attached to the handoff report. Include a screenshot at 1440 px with 0, 3 and 12 players.
+- [ ] (UI) Matches `docs/DESIGN.md` host-screen rules (match `mocks/shell/host-lobby.html` from 0032 and `docs/DESIGN.md`); checked in a real browser at 375 / 768 / 1440 px (light and dark where the shell supports it), console clean, keyboard pass, accessibility snapshot clean; screenshots attached to the handoff report. Include a screenshot at 1440 px with 0, 3 and 12 players.
 - [ ] `pnpm typecheck && pnpm lint && pnpm test` green from the repo root (paste the tail of each in the handoff).
 
 ## Implementation notes (optional)

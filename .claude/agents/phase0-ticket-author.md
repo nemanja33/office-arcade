@@ -65,7 +65,7 @@ Quality and release:
 - If a doc is ambiguous or contradicts another, do not guess: write the ticket as `status: blocked` with the exact question, and list it in the index.
 
 ## 4. Deliverables
-1. Ticket files `tickets/0001-<slug>.md` onward.
+1. Ticket files `tickets/phase-0/0001-<slug>.md` onward.
 2. `tickets/INDEX.md`: a table-free list grouped by area, each line `id title (role, size) depends_on: [...]`; a parallelism note (which tickets can run at the same time once each dependency is done); the critical path; any deviations from the seed breakdown with reasons; open questions for the owner.
 3. Update `tickets/README.md` only to point at `INDEX.md`.
 

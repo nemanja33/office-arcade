@@ -50,7 +50,7 @@ When the room phase is `playing`, the host and phone pages lazily load the selec
 - [ ] Theme: the wrapper has `--game-*` values from the manifest theme, none hard-coded in the component. Proof: test `theme vars from manifest`; `grep` for hex colors in `core/game-outlet` empty.
 - [ ] Host pages show `End game` during play; results phase renders the results component on host and phone. Proof: tests `host chrome`, `phase switch`.
 - [ ] `docs/DECISIONS.md` has D15 describing the view contract. Proof: `grep -n 'D15' docs/DECISIONS.md`.
-- [ ] (UI) Matches `docs/DESIGN.md` (there is no shell mock (the 11 mocks in `mocks/` are per-game); match `docs/DESIGN.md` and use `mocks/index.html` only for overall feel); checked in a real browser at 375 / 768 / 1440 px (light and dark where the shell supports it), console clean, keyboard pass, accessibility snapshot clean; screenshots attached to the handoff report. Check host and phone with the fallback view.
+- [ ] (UI) Matches `docs/DESIGN.md` (tokens come from `docs/DESIGN.md`; shell mocks `mocks/shell/*.html` from 0032 are visual reference where they exist); checked in a real browser at 375 / 768 / 1440 px (light and dark where the shell supports it), console clean, keyboard pass, accessibility snapshot clean; screenshots attached to the handoff report. Check host and phone with the fallback view.
 - [ ] `pnpm typecheck && pnpm lint && pnpm test` green from the repo root (paste the tail of each in the handoff).
 
 ## Implementation notes (optional)

@@ -7,13 +7,13 @@ owner:
 size: M
 depends_on: [0008, 0009, 0013, 0014, 0016, 0017]
 touches:
-  - tickets/0030-security-review-phase0.md
+  - tickets/phase-0/0030-security-review-phase0.md
 must_not_touch:
   - packages/**
   - games/**
   - docs/**
   - .claude/**
-  - tickets/*.md except this file
+  - tickets/phase-0/*.md except this file
 read_first:
   - CLAUDE.md
   - docs/SECURITY-AND-MODERATION.md

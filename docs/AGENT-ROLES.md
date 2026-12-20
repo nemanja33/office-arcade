@@ -2,7 +2,7 @@
 
 Each ticket names a `role`. The role's full instructions are a Claude Code subagent file in `.claude/agents/<role>.md` (the single source of truth; this page is the index). A role tells the agent who it is, what it is expert in, what to read, and what it must never do. Tickets say *what* to do; roles and repo docs say *how we work*.
 
-When spawning an agent for a ticket, the prompt is: "Take ticket `tickets/<id>-<slug>.md`. Follow your role instructions and `docs/TICKETS.md`." Nothing more is needed; the ticket carries the brief.
+When spawning an agent for a ticket, the prompt is: "Take ticket `tickets/<phase>/<id>-<slug>.md`. Follow your role instructions and `docs/TICKETS.md`." Nothing more is needed; the ticket carries the brief.
 
 ## Roles
 - `platform-engineer`: room Durable Object, room manager, adapters (DO and Node), `packages/shared` schemas and plugin interface, rate limiting. Senior TypeScript backend/real-time engineer.

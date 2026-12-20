@@ -5,7 +5,7 @@ role: angular-engineer
 status: todo
 owner:
 size: M
-depends_on: [0019, 0020]
+depends_on: [0019, 0020, 0032]
 touches:
   - packages/web/src/app/features/phone/**
 must_not_touch:
@@ -16,6 +16,7 @@ must_not_touch:
   - packages/shared/**
   - games/**
 read_first:
+  - mocks/shell/phone.html
   - CLAUDE.md
   - packages/web/CLAUDE.md
   - docs/DESIGN.md
@@ -33,7 +34,7 @@ A player on a phone opens `/play/<CODE>`, enters a name once, sees clear waiting
 - Screens/states as separate components: name entry (inline error mapped from codes: `INVALID` -> "That name isn't available. Try another.", `FULL` -> "This room is full.", `FORBIDDEN` -> "The host has locked this room.", `PHASE` -> "This game has already started. Ask the host to start a new round.", `NOT_FOUND` -> "We can't find that room. Check the code."), lobby waiting ("You're in. Waiting for the host to start."), reconnecting (banner with `aria-live`, keeps last content), kicked ("The host removed you from this room." + link to `/`).
 - A marked `@switch (room().phase)` seam leaves `playing` and `results` to 0025 and 0027.
 - Phone rules (`docs/DESIGN.md`): one-thumb reach, controls at least 48 px, no hover dependence, portrait and landscape, never scrolls in lobby/waiting; respects `viewport-fit` safe areas.
-- Design reference: there is no shell mock (the 11 mocks in `mocks/` are per-game); match `docs/DESIGN.md` and use `mocks/index.html` only for overall feel.
+- Design reference: match `mocks/shell/phone.html` from 0032 and `docs/DESIGN.md`.
 
 ## Non-goals
 - No game UI or results (0025, 0027), no settings, no player-list view beyond a count.
@@ -44,7 +45,7 @@ A player on a phone opens `/play/<CODE>`, enters a name once, sees clear waiting
 - [ ] When `status` is `reconnecting` a banner shows and content stays; when it becomes `open` the banner disappears; `kicked` shows the kicked screen and clears the stored token. Proof: tests `reconnecting state`, `kicked state`.
 - [ ] Interactive targets are at least 48 px tall (computed style check in a browser, noted in the handoff) and the lobby/waiting screens do not scroll at 375x667 and 667x375. Proof: screenshots in both orientations.
 - [ ] No other player's data is rendered (only count). Proof: test `phone shows only own seat`.
-- [ ] (UI) Matches `docs/DESIGN.md` phone rules (there is no shell mock (the 11 mocks in `mocks/` are per-game); match `docs/DESIGN.md` and use `mocks/index.html` only for overall feel); checked in a real browser at 375 / 768 / 1440 px (light and dark where the shell supports it), console clean, keyboard pass, accessibility snapshot clean; screenshots attached to the handoff report.
+- [ ] (UI) Matches `docs/DESIGN.md` phone rules (match `mocks/shell/phone.html` from 0032 and `docs/DESIGN.md`); checked in a real browser at 375 / 768 / 1440 px (light and dark where the shell supports it), console clean, keyboard pass, accessibility snapshot clean; screenshots attached to the handoff report.
 - [ ] `pnpm typecheck && pnpm lint && pnpm test` green from the repo root (paste the tail of each in the handoff).
 
 ## Implementation notes (optional)

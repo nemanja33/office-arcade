@@ -5,7 +5,7 @@ role: angular-engineer
 status: todo
 owner:
 size: S
-depends_on: [0025]
+depends_on: [0025, 0032]
 touches:
   - packages/web/src/app/features/results/**
 must_not_touch:
@@ -16,6 +16,7 @@ must_not_touch:
   - packages/shared/**
   - games/**
 read_first:
+  - mocks/shell/results.html
   - CLAUDE.md
   - packages/web/CLAUDE.md
   - docs/DESIGN.md
@@ -42,7 +43,7 @@ After a game ends, the host sees a ranked scoreboard it can read across the room
 - [ ] `Back to lobby` sends exactly one `back_to_lobby`; the phone has no such button. Proof: tests `host back to lobby`, `phone has no host controls`.
 - [ ] The phone shows only the player's own rank and the top 3, not other players' ids. Proof: test `phone shows own rank`.
 - [ ] Winner announcement is a polite live region and appears once per results phase. Proof: test `announces once`.
-- [ ] (UI) Matches `docs/DESIGN.md` host and phone rules (there is no shell mock (the 11 mocks in `mocks/` are per-game); match `docs/DESIGN.md` and use `mocks/index.html` only for overall feel); checked in a real browser at 375 / 768 / 1440 px (light and dark where the shell supports it), console clean, keyboard pass, accessibility snapshot clean; screenshots attached to the handoff report. Include 1, 4 and 12 players on the host.
+- [ ] (UI) Matches `docs/DESIGN.md` host and phone rules (match `mocks/shell/results.html` from 0032 and `docs/DESIGN.md`); checked in a real browser at 375 / 768 / 1440 px (light and dark where the shell supports it), console clean, keyboard pass, accessibility snapshot clean; screenshots attached to the handoff report. Include 1, 4 and 12 players on the host.
 - [ ] `pnpm typecheck && pnpm lint && pnpm test` green from the repo root (paste the tail of each in the handoff).
 
 ## Implementation notes (optional)
