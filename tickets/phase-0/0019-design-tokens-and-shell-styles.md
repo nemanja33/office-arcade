@@ -2,8 +2,8 @@
 id: 0019
 title: Design tokens and shell styles
 role: angular-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0003]
 touches:
@@ -54,7 +54,13 @@ Keep it one `tokens.css` plus `base.css`, imported from `styles/index.css` (crea
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
+- What changed: `packages/web/src/styles/tokens.css` (all token names from `docs/DESIGN.md`, light plus a `prefers-color-scheme: dark` block, game hooks), `base.css` (reset, body, headings, links, `:focus-visible`, button and input base styles, `.tap-target`, `.visually-hidden`, `.stack`, `.cluster`, `.game-root`, reduced-motion guard), `index.css` now imports both, `tokens.spec.ts` (5 tests), `node-shim.d.ts` (see below), `index.html` (viewport-fit=cover, color-scheme meta; `lang` was already `en`). Screenshots: `tickets/phase-0/evidence/0019/shot-{light,dark}-{375,768,1440}.png`.
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` exit 0 (web: 8 tests). Literal-colour grep over `packages/web/src` (`.css`, `.html`, `.ts`) finds only `tokens.css` and `tokens.spec.ts`. Browser check: a throwaway token sheet in the scratchpad (outside the repo; `app/**` untouched) loaded over http, Playwright Chromium at 375 / 768 / 1440 px in light and dark: console errors 0, axe violations 0 in all six runs, no horizontal scroll, Tab focus ring visible on the first button. The `.game-root` check in the browser: with no overrides it computed the shell values (light bg rgb(241,244,249); dark rgb(17,22,33)); with `--game-bg/--game-ink/--game-font-display` set it computed rgb(253,243,192), rgb(43,29,0) and Georgia.
 - Decisions and deviations:
-- Follow-up tickets proposed:
+  1. Palette (mine to choose): cool blue-grey paper, deep slate ink, one ultramarine accent (`#3040c4` light, `#9eabff` dark), muted semantic red and green. Dark mode follows the OS only (no toggle).
+  2. Tokens beyond the fixed names, needed by base styles: `--color-accent-ink`, `--color-border`, `--color-focus`, `--focus-width/-offset/-ring`, `--font-body`, `--leading-*`, `--ease-out`, `--tap-size`. `--text-xl` is fluid (`clamp`) so the host screen reads from across a room.
+  3. `shell contrast` found the first border colour at 2.82:1 against the page; I darkened it to meet 3:1. All text pairs are at least 4.5:1 and border/focus at least 3:1 in both modes, on both bg and surface.
+  4. `tokens.spec.ts` reads the CSS from disk. The Angular test builder does not return CSS text for `?raw` imports (it gave an empty object), and `@types/node` is not approved for web, so `node-shim.d.ts` declares only `readFileSync`, `resolve` and `process.cwd` for that spec. If `@types/node` is approved later, delete the shim.
+  5. The `.game-root` acceptance is covered by a text test (the rule uses the three hooks, hooks default to shell tokens) plus the browser computed-style check above, rather than a jsdom `getComputedStyle` test (jsdom does not resolve `var()`).
+  6. Not used: the mocks under `mocks/shell/` (0032 is not done yet), so there was nothing to match beyond `docs/DESIGN.md`.
+- Follow-up tickets proposed: none.

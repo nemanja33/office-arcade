@@ -1,0 +1,90 @@
+/*
+ * Shell design tokens (names fixed by docs/DESIGN.md). The only file that may contain literal colours.
+ * Components use var(--token) only. Games theme themselves through the --game-* hooks at the bottom.
+ *
+ * Palette: a cool blue-grey paper, deep slate ink and one ultramarine accent. The shell stays quiet so
+ * each game's own palette is the loudest thing on screen.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Colour (light) */
+  --color-bg: #f1f4f9;
+  --color-surface: #ffffff;
+  --color-ink: #19202e;
+  --color-ink-muted: #4a5568;
+  --color-accent: #3040c4;
+  --color-accent-ink: #ffffff;
+  --color-danger: #b42318;
+  --color-success: #17693f;
+  --color-border: #76839a;
+  --color-focus: #3040c4;
+
+  /* Space (4px grid) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Radius */
+  --radius-s: 0.375rem;
+  --radius-m: 0.75rem;
+  --radius-l: 1.25rem;
+
+  /* Type: system stack for the shell; self-hosted fonts are a later decision. */
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --text-s: 0.875rem;
+  --text-m: 1rem;
+  --text-l: 1.375rem;
+  /* Fluid so the host screen reads from across a room while phones stay compact. */
+  --text-xl: clamp(1.875rem, 1.2rem + 2.6vw, 3.5rem);
+  --leading-body: 1.5;
+  --leading-tight: 1.15;
+
+  /* Layering */
+  --z-base: 0;
+  --z-overlay: 100;
+  --z-modal: 200;
+  --z-toast: 300;
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-base: 220ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Focus ring: two-tone so it shows on any background */
+  --focus-width: 3px;
+  --focus-offset: 2px;
+  --focus-ring: var(--focus-width) solid var(--color-focus);
+
+  /* Touch */
+  --tap-size: 3rem;
+
+  /* Game theme hooks: default to the shell, a game root overrides some or all of these. */
+  --game-bg: var(--color-bg);
+  --game-surface: var(--color-surface);
+  --game-ink: var(--color-ink);
+  --game-accent: var(--color-accent);
+  --game-accent-2: var(--color-success);
+  --game-font-display: var(--font-body);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #111621;
+    --color-surface: #1b2231;
+    --color-ink: #e9edf6;
+    --color-ink-muted: #aab4c6;
+    --color-accent: #9eabff;
+    --color-accent-ink: #0f1430;
+    --color-danger: #ff9b92;
+    --color-success: #66d19a;
+    --color-border: #7a879d;
+    --color-focus: #c4ccff;
+  }
+}
