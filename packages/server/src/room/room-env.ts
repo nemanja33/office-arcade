@@ -19,6 +19,9 @@ export type GameMessageHandler = (
   env: RoomEnv,
 ) => RoomResult;
 
+/** A `game:*` timer came due. 0014 implements it; until then due game timers are dropped. */
+export type GameTimerHandler = (state: RoomState, timerId: string, env: RoomEnv) => RoomResult;
+
 /** Everything the room needs from outside. Adapters and tests supply it. */
 export interface RoomEnv {
   readonly clock: Clock;
@@ -30,4 +33,6 @@ export interface RoomEnv {
   readonly config: RoomConfig;
   readonly manifests: readonly GameManifest[];
   readonly onGameMessage?: GameMessageHandler;
+  /** Receives the part after `game:` of a due timer id. */
+  readonly onGameTimer?: GameTimerHandler;
 }

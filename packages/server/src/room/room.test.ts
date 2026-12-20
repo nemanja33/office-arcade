@@ -282,7 +282,7 @@ describe('room', () => {
     const s2 = new TestSession({
       onGameMessage: (state, _conn, msg) => {
         seen.push(msg.t);
-        return { state, sends: [], close: [] };
+        return { state, sends: [], close: [], alarmAt: null };
       },
     });
     s2.joinHost('h');

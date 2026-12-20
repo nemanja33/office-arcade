@@ -1,5 +1,6 @@
 import type { ClientMessage } from '@office-arcade/shared';
 import {
+  commit,
   handleJoin,
   handleKick,
   handleLobbyDisconnect,
@@ -8,7 +9,16 @@ import {
   reject,
 } from './lobby';
 import type { RoomEnv } from './room-env';
-import { createInitialState, type Conn, type RoomResult, type RoomState } from './room-state';
+import { cancelTimer, dueTimerIds, GAME_TIMER_PREFIX, SEAT_TIMER_PREFIX } from './schedule';
+import {
+  createInitialState,
+  makeResult,
+  type Close,
+  type Conn,
+  type RoomResult,
+  type RoomState,
+  type Send,
+} from './room-state';
 
 /** A new room in the lobby phase and the host's private token (returned to the creator only). */
 export function createRoom(
@@ -51,4 +61,37 @@ export function handleMessage(
 /** The socket closed (or errored). Never throws; a stale connection id is a no-op. */
 export function handleDisconnect(state: RoomState, conn: Conn, env: RoomEnv): RoomResult {
   return handleLobbyDisconnect(state, conn, env);
+}
+
+/**
+ * Fires every timer due at `now`, earliest first, then reports the next `alarmAt`. Idempotent: a
+ * spurious or late call with nothing due returns the state unchanged.
+ */
+export function handleAlarm(state: RoomState, now: number, env: RoomEnv): RoomResult {
+  const due = dueTimerIds(state.timers, now);
+  if (due.length === 0) return makeResult(state);
+
+  let current = state;
+  let changed = false;
+  const sends: Send[] = [];
+  const close: Close[] = [];
+  for (const id of due) {
+    // Remove first, so a timer can never fire twice even if its handler fails.
+    current = { ...current, timers: cancelTimer(current.timers, id) };
+    if (id.startsWith(SEAT_TIMER_PREFIX)) {
+      const playerId = id.slice(SEAT_TIMER_PREFIX.length);
+      const player = current.players.find((p) => p.id === playerId);
+      if (player && !player.connected) {
+        current = { ...current, players: current.players.filter((p) => p.id !== playerId) };
+        changed = true;
+      }
+    } else if (id.startsWith(GAME_TIMER_PREFIX) && env.onGameTimer) {
+      const result = env.onGameTimer(current, id.slice(GAME_TIMER_PREFIX.length), env);
+      current = result.state;
+      sends.push(...result.sends);
+      close.push(...result.close);
+    }
+  }
+  const result = changed ? commit(current, env, sends) : makeResult(current, sends);
+  return { ...result, close: [...result.close, ...close] };
 }

@@ -5,10 +5,10 @@ import {
   type ClientMessage,
   type ServerMessage,
 } from '@office-arcade/shared';
-import { createManualClock } from '../lib/clock';
+import { createManualClock, type ManualClock } from '../lib/clock';
 import { createTextFilter } from '../lib/text-filter';
 import { DEFAULT_ROOM_CONFIG, type RoomEnv } from './room-env';
-import { createRoom, handleDisconnect, handleMessage } from './room';
+import { createRoom, handleAlarm, handleDisconnect, handleMessage } from './room';
 import type { Close, ConnectionId, Identity, RoomResult, RoomState, Send } from './room-state';
 
 const v = PROTOCOL_VERSION;
@@ -24,6 +24,7 @@ export const join = (name: string, token?: string): ClientMessage => ({
 /** Test helper standing in for an adapter: tracks identities, delivers results, records everything sent. */
 export class TestSession {
   readonly env: RoomEnv;
+  readonly clock: ManualClock = createManualClock(1000);
   state: RoomState;
   readonly hostToken: string;
   readonly identities = new Map<ConnectionId, Identity | null>();
@@ -35,7 +36,7 @@ export class TestSession {
 
   constructor(overrides: Partial<RoomEnv> = {}) {
     this.env = {
-      clock: createManualClock(1000),
+      clock: this.clock,
       rng: createSeededRng(1),
       newId: () => `p${++this.idCounter}`,
       newToken: () => `tok-${++this.tokenCounter}-secret`,
@@ -97,6 +98,12 @@ export class TestSession {
       throw new Error(`join failed for ${name}: ${JSON.stringify(this.inbox.get(id))}`);
     }
     return { id, playerId: welcome.playerId, token: welcome.token };
+  }
+
+  /** Moves the manual clock to `now` and fires everything due, like an adapter's alarm would. */
+  alarm(now: number): RoomResult {
+    this.clock.set(now);
+    return this.apply(handleAlarm(this.state, now, this.env));
   }
 
   last(id: ConnectionId): ServerMessage | undefined {

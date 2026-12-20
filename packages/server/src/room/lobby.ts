@@ -1,8 +1,10 @@
 import { PROTOCOL_VERSION, type ClientMessage, type ServerMessage } from '@office-arcade/shared';
 import type { RoomEnv } from './room-env';
+import { cancelTimer, scheduleTimer, seatTimerId } from './schedule';
 import {
   buildRoomView,
   errorMessage,
+  makeResult,
   type BoundConnection,
   type Close,
   type Conn,
@@ -35,11 +37,7 @@ export const reject = (
   conn: Conn,
   code: Parameters<typeof errorMessage>[0],
   inType: string,
-): RoomResult => ({
-  state,
-  sends: [{ to: conn.id, msg: errorMessage(code, inType) }],
-  close: [],
-});
+): RoomResult => makeResult(state, [{ to: conn.id, msg: errorMessage(code, inType) }]);
 
 /** One `state` message per bound connection, with the next seq. Returns the bumped state too. */
 export function commit(
@@ -56,7 +54,7 @@ export function commit(
       msg: { v: PROTOCOL_VERSION, t: 'state', seq: next.seq, room, game: null },
     });
   }
-  return { state: next, sends, close: [] };
+  return makeResult(next, sends);
 }
 
 const connectionsOf = (state: RoomState, identity: Identity): BoundConnection[] =>
@@ -94,7 +92,15 @@ function bindConnection(
 ): RoomResult {
   const replaced = connectionsOf(state, identity);
   const kept = state.connections.filter((c) => !replaced.some((r) => r.id === c.id));
-  const next: RoomState = { ...state, ...patch, connections: [...kept, { id: conn.id, identity }] };
+  // A returning player keeps their seat: cancel any pending expiry.
+  const timers =
+    identity.kind === 'player' ? cancelTimer(state.timers, seatTimerId(identity.id)) : state.timers;
+  const next: RoomState = {
+    ...state,
+    ...patch,
+    timers,
+    connections: [...kept, { id: conn.id, identity }],
+  };
   const result = commit(next, env, [{ to: conn.id, msg: welcome(next, env, identity, token) }]);
   return {
     ...result,
@@ -179,6 +185,7 @@ export function handleKick(
     ...state,
     players: state.players.filter((p) => p.id !== target.id),
     connections: state.connections.filter((c) => !targetConns.some((t) => t.id === c.id)),
+    timers: cancelTimer(state.timers, seatTimerId(target.id)),
   };
   const kickedSends: Send[] = targetConns.map((t) => ({
     to: t.id,
@@ -196,7 +203,7 @@ export function handleLock(
   env: RoomEnv,
 ): RoomResult {
   if (!isHost(conn)) return reject(state, conn, 'FORBIDDEN', 'lock');
-  if (state.locked === msg.locked) return { state, sends: [], close: [] };
+  if (state.locked === msg.locked) return makeResult(state);
   return commit({ ...state, locked: msg.locked }, env);
 }
 
@@ -210,14 +217,14 @@ export function handleSelectGame(
   if (state.phase !== 'lobby') return reject(state, conn, 'PHASE', 'select_game');
   if (!env.manifests.some((m) => m.id === msg.gameId))
     return reject(state, conn, 'INVALID', 'select_game');
-  if (state.selectedGameId === msg.gameId) return { state, sends: [], close: [] };
+  if (state.selectedGameId === msg.gameId) return makeResult(state);
   return commit({ ...state, selectedGameId: msg.gameId }, env);
 }
 
 /** Marks the connection gone. A stale connection (already replaced or kicked) changes nothing. */
 export function handleLobbyDisconnect(state: RoomState, conn: Conn, env: RoomEnv): RoomResult {
   const bound = state.connections.find((c) => c.id === conn.id);
-  if (!bound) return { state, sends: [], close: [] };
+  if (!bound) return makeResult(state);
   const connections = state.connections.filter((c) => c.id !== conn.id);
   const identity = bound.identity;
   const stillConnected = connections.some(
@@ -225,8 +232,14 @@ export function handleLobbyDisconnect(state: RoomState, conn: Conn, env: RoomEnv
       c.identity.kind === identity.kind &&
       (identity.kind === 'host' || (c.identity.kind === 'player' && c.identity.id === identity.id)),
   );
-  if (stillConnected) return { state: { ...state, connections }, sends: [], close: [] };
+  if (stillConnected) return makeResult({ ...state, connections });
   if (identity.kind === 'host') return commit({ ...state, connections, hostConnected: false }, env);
   const players = state.players.map((p) => (p.id === identity.id ? { ...p, connected: false } : p));
-  return commit({ ...state, connections, players }, env);
+  // Hold the seat for a while; `handleAlarm` removes the player if they never come back.
+  const timers = scheduleTimer(
+    state.timers,
+    seatTimerId(identity.id),
+    env.clock.now() + env.config.seatHoldMs,
+  );
+  return commit({ ...state, connections, players, timers }, env);
 }

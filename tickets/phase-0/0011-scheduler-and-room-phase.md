@@ -2,8 +2,8 @@
 id: 0011
 title: Timer schedule, seat expiry and room phases
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0010]
 touches:
@@ -58,7 +58,7 @@ Idempotent alarm handling matters: a spurious or late `handleAlarm` with nothing
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: new `room/schedule.ts` (`Timers`, `scheduleTimer`, `cancelTimer`, `nextDueAt`, `dueTimerIds`, `seatTimerId`, `gameTimerId`), `room/phase.ts` (`transition`, `canTransition`, `InvalidTransitionError`), tests `schedule.test.ts` and `phase.test.ts`. Edited 0010's files: `room-state.ts` (`RoomState.timers`, required `RoomResult.alarmAt`, `makeResult`), `room-env.ts` (optional `onGameTimer` hook), `lobby.ts` (disconnect schedules `room:seat:<id>` at `now + seatHoldMs`, reconnect and kick cancel it, every result goes through `makeResult` so `alarmAt` is always filled), `room.ts` (`handleAlarm(state, now, env)`), `index.ts`, `room.test.ts` and the test helper `test-session.ts` (now has a `clock` and `alarm(now)`).
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` green (server 85 tests). Named tests: `seat expiry`, `reconnect cancels expiry`, `alarmAt tracks earliest`, `fires all due`, `timers round trip`, plus phase tests (3 legal transitions, 6 illegal, no mutation). `grep -rn 'setTimeout\|setInterval\|Date.now' packages/server/src/room` is empty.
+- Decisions and deviations: `handleAlarm` removes each due timer from state before running its handler, so a timer can never fire twice. A due seat timer removes the player only if they are still disconnected; a seat removal broadcasts one `state` (one seq bump for a batch). Due `game:*` timers are passed to a new optional `env.onGameTimer(state, timerIdWithoutPrefix, env)` hook (0014 implements it; with no handler they are dropped). Unknown timer ids are dropped. `alarmAt` is also set by `reject` and no-op results, so adapters can always trust it. Seat expiry does not yet tell a running game (0014 adds `onPlayerStatus('left')` there). `transition` bumps `seq` but does not broadcast; callers decide.
+- Follow-up tickets proposed: none.

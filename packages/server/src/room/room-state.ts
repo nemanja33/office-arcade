@@ -1,5 +1,6 @@
 import type { RoomPhase, RoomView, ServerMessage } from '@office-arcade/shared';
 import { PROTOCOL_VERSION } from '@office-arcade/shared';
+import { nextDueAt, type Timers } from './schedule';
 
 /** Adapter-assigned id of one live socket. Never sent to any client. */
 export type ConnectionId = string;
@@ -38,6 +39,8 @@ export interface RoomState {
   readonly players: readonly PlayerRecord[];
   /** Bound live connections, so a pure reducer knows who to broadcast to. */
   readonly connections: readonly BoundConnection[];
+  /** Pending timers: id -> due time in epoch ms. Survives hibernation with the rest of the state. */
+  readonly timers: Timers;
   /** Incremented on every state change; sent with every `state` message. */
   readonly seq: number;
 }
@@ -56,8 +59,26 @@ export interface RoomResult {
   readonly state: RoomState;
   readonly sends: readonly Send[];
   readonly close: readonly Close[];
+  /** Earliest pending timer, or null. Adapters set or clear their single alarm from this. */
+  readonly alarmAt: number | null;
   /** Tells the adapter to store this identity in the connection's attachment. */
   readonly bind?: { readonly conn: ConnectionId; readonly identity: Identity };
+}
+
+/** Builds a result and fills in `alarmAt` from the state's timers. */
+export function makeResult(
+  state: RoomState,
+  sends: readonly Send[] = [],
+  close: readonly Close[] = [],
+  bind?: RoomResult['bind'],
+): RoomResult {
+  return {
+    state,
+    sends,
+    close,
+    alarmAt: nextDueAt(state.timers),
+    ...(bind === undefined ? {} : { bind }),
+  };
 }
 
 export function createInitialState(code: string, hostToken: string): RoomState {
@@ -70,6 +91,7 @@ export function createInitialState(code: string, hostToken: string): RoomState {
     hostConnected: false,
     players: [],
     connections: [],
+    timers: {},
     seq: 0,
   };
 }
