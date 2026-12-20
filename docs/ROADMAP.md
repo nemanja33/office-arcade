@@ -28,4 +28,4 @@ Each game: spec in `docs/games/<name>.md`, mock in `mocks/`, tickets for server 
 Accounts and persistence, leaderboards, daily challenge, custom content packs, ads and consent management, a spectator/audience mode, localisation, analytics. Each needs a decision entry before work starts.
 
 ## Open
-Project name, licence, content tone, ticket tool beyond repo markdown.
+Licence, content tone, ticket tool beyond repo markdown.

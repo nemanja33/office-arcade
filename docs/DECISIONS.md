@@ -38,8 +38,10 @@ There is one deployed server: one Room Durable Object class and one worker. A ga
 ## D11 Developer guidance split by package
 `packages/web/CLAUDE.md` (Angular, adapted from the owner's portfolio setup, Angular 22 defaults) and `packages/server/CLAUDE.md` (Node/Durable Objects) hold stack-specific rules; path-scoped files in `.claude/rules/` hold the detail. Root `CLAUDE.md` stays short.
 
+## D12 Project name: Office Arcade
+Repo `office-arcade`, package scope `@office-arcade/*` (2026-12-20). Easy to rename later; the name is not user-facing until launch branding.
+
 ## Open
-- Project name (`office-arcade` is a placeholder).
 - Content tone / how edgy prompts may be.
 - Ticket tool beyond repo markdown (GitHub Issues / Linear later?).
 - Repository licence.
