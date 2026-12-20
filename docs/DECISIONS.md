@@ -51,6 +51,15 @@ Interface change (ticket 0005, 2026-12-20). The only wire shapes live in `packag
 - **Limits:** name 1-16 characters, free text up to 200, counted in code points after normalization. `normalizeText` applies NFC, turns whitespace into single spaces, strips control and zero-width characters, trims. Room codes: 4 letters from A-Z without `I` and `O`, uppercased on parse.
 - **Why:** one source of truth so server, web and tests cannot drift; cheap checks first so a bad frame costs only the sender; opaque game intents keep the platform schema stable while games evolve.
 
+## D14 GamePlugin v1
+Interface change (ticket 0006, 2026-12-20). Source: `packages/shared/src/plugin/` and `manifests/`; the final shape is in `docs/ARCHITECTURE.md`.
+- Every handler (`init`, `onIntent`, `onTimer`, optional `onTick` and `onPlayerStatus`) returns `Step<S> = { state, effects }`. Effects are `schedule {timerId, atMs}`, `cancel {timerId}` and `end {scores}`; nothing else in Phase 0. This resolves the sketch (handlers returning bare state) against the rule that side effects are returned, not performed.
+- `intentSchema` (zod) lets the room validate the opaque `game` intent before the plugin sees it. `Actor` is host or player; `Viewer` adds audience. `Ctx` supplies `now`, `rng` (single-number state so it survives hibernation), `id()`, the player list and `moderate()`; games never use `Date.now`, `Math.random` or `crypto`.
+- `assertJsonRoundTrip` throws for `undefined` values, NaN/Infinity, Map, Set, Date, class instances, functions, symbols, bigint and cycles; game tests call it on every state.
+- `GameManifest` and `GameTheme` are plain data; `GAME_MANIFESTS` holds one line per game, `GameId` is derived from it. Phase 0 has only `placeholder` (2-8 players, no tick, needs text).
+- Handlers are declared as method signatures so a plugin of any `S/I/V` is assignable to `AnyGamePlugin` (type parameters `unknown`) without `any`.
+- **Why:** games stay pure and testable, effects keep alarms out of game code, `Ctx` gives determinism, and Reply All (the most demanding first game: private prompts, host-only intent, audience, timers, disconnect handling, moderation, scores) fits without further changes, shown by `reply-all-fit.test.ts`.
+
 ## Open
 - Content tone / how edgy prompts may be.
 - Ticket tool beyond repo markdown (GitHub Issues / Linear later?).

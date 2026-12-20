@@ -2,8 +2,8 @@
 id: 0006
 title: GamePlugin, GameManifest and Ctx types (interface change)
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0005]
 touches:
@@ -57,7 +57,7 @@ Keep generics usable: the registry (0012) must be able to hold plugins of differ
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `packages/shared/src/plugin/` (`types.ts`: `Rng`, `Actor`, `Viewer`, `PlayerStatus`, `Ctx`, `InitCtx`, `Effect`, `Step`, `BotPolicy`, `GameTheme`, `GameManifest`, `GamePlugin`, `AnyGamePlugin`, `defineGamePlugin`, `eraseGamePlugin`; `json.ts`: `JsonValue`, `assertJsonRoundTrip`), `packages/shared/src/manifests/` (`placeholder.ts`, `index.ts` with `GAME_MANIFESTS`, `GameId`, `getManifest`), tests `json.test.ts`, `manifests.test.ts`, `reply-all-fit.test.ts`; `src/index.ts` exports them. `docs/DECISIONS.md` D14; `docs/ARCHITECTURE.md` GamePlugin section replaced with the final shape and the GameManifest section extended.
+- Commands run and results: root `pnpm typecheck`, `lint`, `test` green (shared: 89 tests). `grep -rn ': any\|as any' packages/shared/src` is empty. Tests named `reply-all fit`, `assertJsonRoundTrip` (13 cases plus path report), `manifests`.
+- Decisions and deviations: `GamePlugin` handlers are method signatures (bivariant) so any plugin fits `AnyGamePlugin`; `eraseGamePlugin` is a single cast, the only one, justified in its comment. `end` scores are `Readonly<Record<string, number>>`. `config` on `InitCtx` is `Readonly<Record<string, JsonValue>>`. The placeholder theme uses neutral dark hex values chosen here because `docs/DESIGN.md` gives no concrete shell values; 0019 may align them. The ticket's `Rng` is a type only; implementation is 0007.
+- Follow-up tickets proposed: none.

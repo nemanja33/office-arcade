@@ -11,27 +11,41 @@
 3. `packages/shared` — zod schemas, `GamePlugin` server interface, types. No runtime dependency on any platform or UI framework.
 4. Adapters (in `packages/server`): `do-adapter` (Cloudflare Durable Object + hibernating WebSockets) and `node-adapter` (plain `ws`, local dev and fallback). Game and room logic must not import anything platform-specific.
 
-## GamePlugin interface (sketch, finalise in Phase 0 ticket)
+## GamePlugin interface (v1, D14)
+Source of truth: `packages/shared/src/plugin/types.ts`.
 ```ts
-interface GamePlugin<State, Intent, View> {
-  id: string
-  players: { min: number; max: number }
-  init(ctx: InitCtx): State
-  onIntent(state: State, playerId: string, intent: Intent, ctx: Ctx): State   // validate, never trust
-  onTick?(state: State, dt: number, ctx: Ctx): State                          // cursor/physics games
-  onTimer(state: State, timerId: string, ctx: Ctx): State                     // phase advance
-  viewFor(state: State, viewer: Viewer): View                                 // filtering happens here
-  bots?: BotPolicy<State, Intent>
+interface GamePlugin<S, I, V> {
+  manifest: GameManifest
+  intentSchema: z.ZodType<I>                                   // the room validates the opaque `game` intent first
+  init(ctx: InitCtx): Step<S>
+  onIntent(state: S, actor: Actor, intent: I, ctx: Ctx): Step<S>   // validate phase, actor, target; never trust
+  onTimer(state: S, timerId: string, ctx: Ctx): Step<S>            // phase advance
+  onTick?(state: S, dtMs: number, ctx: Ctx): Step<S>               // cursor/physics games only
+  onPlayerStatus?(state: S, playerId: string, status: 'connected' | 'disconnected' | 'left', ctx: Ctx): Step<S>
+  viewFor(state: S, viewer: Viewer): V                             // filtering happens here
+  bots?: BotPolicy<S, I>                                           // decide(state, botId, ctx): I | null
 }
+type Step<S> = { state: S; effects: Effect[] }
+type Effect =
+  | { type: 'schedule'; timerId: string; atMs: number }
+  | { type: 'cancel'; timerId: string }
+  | { type: 'end'; scores: Record<string, number> }              // scores add to room totals; room goes to `results`
+type Actor = { kind: 'host' } | { kind: 'player'; id: string }
+type Viewer = Actor | { kind: 'audience' }
+type Ctx = { now: number; rng: Rng; id(): string; players: { id; name; isBot }[]; moderate(text): { ok: true; text } | { ok: false } }
 ```
-- Pure functions over state: easy to unit-test with no network.
+- Pure functions over state: easy to unit-test with no network. Side effects are returned as `effects`; the room turns them into alarms and score updates.
 - `viewFor` is the only path from state to a client. Hidden info (roles, secret votes, unrevealed alibis) is removed here.
+- State is plain JSON; `assertJsonRoundTrip` (in `packages/shared`) is the runtime check every game's tests call.
+- Registries hold `AnyGamePlugin` (type parameters erased, no `any`) via `eraseGamePlugin`.
 
 ## GameManifest (shared by server and web)
 The server registry and the web view registry must agree on what games exist. `packages/shared` exports one manifest per game, plain data with no UI imports:
 ```ts
 interface GameManifest { id: string; title: string; blurb: string; players: {min:number; max:number}; tick: boolean; needsText: boolean; theme: GameTheme }
+// GameTheme = { bg, surface, ink, accent, accent2, fontDisplay } as CSS strings; the web maps them to --game-*
 ```
+`GAME_MANIFESTS` (a readonly array in `packages/shared/src/manifests/`), `GameId` (derived union) and `getManifest(id)` are the single list of games. A new game adds one line there.
 The lobby lists games from manifests; the server instantiates the plugin by `id`; the web app lazy-loads views by `id`. Adding a game = a manifest, a server plugin and web components registered in the two registries.
 
 ## Protocol (finalise in the shared-interfaces ticket)
