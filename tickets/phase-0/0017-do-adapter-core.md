@@ -2,8 +2,8 @@
 id: 0017
 title: Durable Object adapter core (hibernation, attachments, alarms)
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0014]
 touches:
@@ -63,7 +63,19 @@ Keep the DO class under ~150 lines by delegating to the shared room reducers. Ti
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
+- What changed: `packages/server/src/adapters/do/`: `room-host.ts` (`RoomHost`: all DO logic, no `cloudflare:workers` import, so it is testable with a faked `DurableObjectState`), `room-durable-object.ts` (`Room extends DurableObject`, delegates only, ~60 lines), `router.ts` (`handleWorkerRequest`: `POST /api/rooms`, `/ws/:code`), `worker.ts` (default export + `Room` re-export), `env.ts` (bindings type, `createRoomEnv`), `ip-limiter.ts` (`IpLimiter`, `createBindingLimiter`), `room-store.ts` (`RoomStore`, in-memory JSON-round-trip store), `cloudflare-workers.d.ts` (minimal hand-written runtime types), `do-adapter.test.ts` (13 tests). `scripts/smoke-ws.ts`. `wrangler.jsonc`.
+- Docs read (2026-12-20, `dateModified` as shown on each page): https://developers.cloudflare.com/durable-objects/best-practices/websockets/ (2026-12-18), /durable-objects/api/state/, /durable-objects/api/alarms/, /durable-objects/api/base/, /durable-objects/get-started/, /durable-objects/platform/limits/, /durable-objects/platform/pricing/, https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/. Facts used: hibernation via `ctx.acceptWebSocket`; attachments max 16,384 bytes; one alarm per object; `ratelimits` binding with `period` 10 or 60 and counts that are per location and eventually consistent; RPC methods on the stub; `getByName`.
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` exit 0. `wrangler dev --port 8787` then `tsx scripts/smoke-ws.ts` against the real local workerd: created room, host + Ana + Bea got `welcome` and `state` (output pasted above in the run; Ana's token is redacted by the script), host saw both players, unknown code refused, `smoke ok`. `grep -n 'secret\|token' packages/server/wrangler.jsonc` is empty.
+- Tests present: `accepts sockets through the hibernation API and auto-answers ping`, identity from the attachment after rebuild, `alarm() calls handleAlarm and re-arms or clears`, `unknown code not created`, `create retries on collision`, `ip limiter rejects over limit`, `ip limiter absent allows`, `hostile frames cost only the sender`, a room-wide failed-join budget, `do sockets never carry other viewers' data` (3 players, the object rebuilt mid-game), plus worker routing.
 - Decisions and deviations:
-- Follow-up tickets proposed:
+  1. Runtime types are hand-written (`cloudflare-workers.d.ts`) rather than from `wrangler types` or `@cloudflare/workers-types` (not approved; wrangler's generated runtime globals clash with Node typings used by the Node adapter and Vitest). They cover only what the adapter touches.
+  2. `wrangler.jsonc` has the `ROOMS` binding, migration `v1` (`new_sqlite_classes: ["Room"]`) and the `IP_LIMITER` rate-limit binding (limit 20 per 60 s, namespace 1001), as the ticket approved. I also added `"tsconfig": "tsconfig.json"`: without it, wrangler's bundler could not resolve `@office-arcade/shared` from `games/**`, which sit outside this package (a real failure seen in `wrangler dev`). This extra key is not in the ticket; please confirm.
+  3. `eslint.config.js` (outside `touches`): added a narrow override allowing the default export in `**/adapters/do/worker.ts`, because the Workers runtime requires it.
+  4. The compatibility date is 2026-12-20 (today). The docs pages give no recommended date.
+  5. No join timeout in the DO: it would need a timer, and `setTimeout` is forbidden because it blocks hibernation. A never-joined socket holds no state and costs nothing while hibernating; a later ticket could fold join deadlines into the single alarm.
+  6. The failed-join limiter is in memory per object instance, so it resets if the object is evicted; it is a cheap guard on top of the Worker's per-IP limit.
+  7. The `IP_LIMITER` binding counts per Cloudflare location and is eventually consistent, so it blunts scanning but is not an exact global cap. Unknown-code probes still wake a Room object once (to ask), after which the 404 counts against `scan:<ip>`; malformed codes are refused in the Worker before any object is touched.
+  8. The frame pipeline is duplicated from the Node adapter (it cannot live in `room/` or `lib/` under this ticket's `must_not_touch`). Follow-up: extract a shared pipeline helper.
+  9. **This DO uses the in-memory store and must not be deployed before 0018.** The class is `Room`; `RoomStore` is the seam.
+  10. Alarm errors are caught and a retry is scheduled 5 s later instead of throwing, to avoid replaying a failing step through the runtime's backoff.
+- Follow-up tickets proposed: extract the shared frame pipeline for both adapters; add join deadlines to the single alarm.

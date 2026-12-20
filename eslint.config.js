@@ -123,4 +123,10 @@ export default tseslint.config(
     files: ['**/*.config.{js,ts,mjs,cjs}'],
     rules: { 'no-restricted-exports': 'off' },
   },
+  {
+    // The Workers runtime loads the entry module's default export; no other file may use one.
+    name: 'office-arcade/worker-entry',
+    files: ['**/adapters/do/worker.ts'],
+    rules: { 'no-restricted-exports': 'off' },
+  },
 );
