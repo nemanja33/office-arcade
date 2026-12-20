@@ -4,6 +4,8 @@
   "compatibility_date": "2026-12-20",
   // Games live outside this package; this makes the bundler apply the repo path aliases to them too.
   "tsconfig": "tsconfig.json",
+  // Cost guard overrides (non-secret, strings). Defaults live in src/adapters/do/cost-guard.ts:
+  // "vars": { "MAX_ROOM_LIFETIME_MS": "7200000", "IDLE_TTL_MS": "900000", "MAX_PLAYERS": "12", "MAX_MESSAGES_PER_SECOND": "20" },
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
   },

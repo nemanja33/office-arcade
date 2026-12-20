@@ -1,11 +1,13 @@
 import { DurableObject } from 'cloudflare:workers';
+import { resolveCostGuard } from './cost-guard';
+import { DEFAULT_ROOM_CONFIG } from '../../room';
 import { createRoomEnv, type WorkerEnv } from './env';
 import { RoomHost } from './room-host';
-import { createMemoryStore } from './room-store';
+import { createStorageStore } from './room-store';
 
 /**
  * The Room Durable Object (SQLite-backed, hibernating). It only forwards to `RoomHost`.
- * NOT shippable until 0018 replaces the in-memory store with storage-backed persistence.
+ * State lives in Durable Object storage, so the object survives hibernation and eviction.
  */
 export class Room extends DurableObject<WorkerEnv> {
   private readonly host: RoomHost;
@@ -13,10 +15,12 @@ export class Room extends DurableObject<WorkerEnv> {
 
   constructor(ctx: DurableObjectState, env: WorkerEnv) {
     super(ctx, env);
+    const guard = resolveCostGuard(env);
     this.host = new RoomHost({
       ctx,
-      store: createMemoryStore(),
-      env: createRoomEnv(),
+      store: createStorageStore(ctx.storage),
+      guard,
+      env: createRoomEnv({ config: { ...DEFAULT_ROOM_CONFIG, maxPlayers: guard.maxPlayers } }),
       clock: { now: () => Date.now() },
       makeAutoResponse: (request, response) => new WebSocketRequestResponsePair(request, response),
       newConnId: () => crypto.randomUUID(),

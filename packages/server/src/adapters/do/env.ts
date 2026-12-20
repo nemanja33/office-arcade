@@ -3,10 +3,11 @@ import { createDefaultRegistry } from '../../games/default-registry';
 import { systemClock } from '../../lib/clock';
 import { createSystemRng } from '../../lib/system-rng';
 import { createTextFilter } from '../../lib/text-filter';
+import type { CostGuardVars } from './cost-guard';
 import { DEFAULT_ROOM_CONFIG, type LogEntry, type RoomEnv } from '../../room';
 
 /** Bindings declared in wrangler.jsonc. */
-export interface WorkerEnv {
+export interface WorkerEnv extends CostGuardVars {
   readonly ROOMS: { getByName(name: string): RoomStub };
   /** Optional: absent in plain `wrangler dev`, where limiting is simply off. */
   readonly IP_LIMITER?: RateLimit;

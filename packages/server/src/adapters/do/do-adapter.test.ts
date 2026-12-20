@@ -8,144 +8,12 @@ import {
 } from '@office-arcade/shared';
 import type { PlaceholderView } from '../../../../../games/placeholder/server/view';
 import { createSeededRng } from '@office-arcade/shared';
-import { createRoomEnv } from './env';
 import { createBindingLimiter } from './ip-limiter';
-import { RoomHost } from './room-host';
-import { createMemoryStore, type RoomStore } from './room-store';
+import { createMemoryStore } from './room-store';
+import { FakeSocket, Harness } from './test-harness';
 import { handleWorkerRequest, type WorkerDeps } from './router';
 
 const v = PROTOCOL_VERSION;
-
-class FakeSocket implements HibernatableWebSocket {
-  readonly sent: string[] = [];
-  closed: { code?: number; reason?: string } | null = null;
-  readyState = 1;
-  private attachment: unknown = null;
-  send(message: string): void {
-    this.sent.push(message);
-  }
-  close(code?: number, reason?: string): void {
-    this.closed = {
-      ...(code === undefined ? {} : { code }),
-      ...(reason === undefined ? {} : { reason }),
-    };
-    this.readyState = 3;
-  }
-  serializeAttachment(value: unknown): void {
-    const text = JSON.stringify(value);
-    // The real limit is 16,384 bytes serialized.
-    if (text.length > 16_384) throw new Error('attachment too large');
-    this.attachment = structuredClone(value);
-  }
-  deserializeAttachment(): unknown {
-    return this.attachment === null ? null : structuredClone(this.attachment);
-  }
-  get messages(): ServerMessage[] {
-    return this.sent.flatMap((f) => {
-      const p = parseServerFrame(f);
-      return p.ok ? [p.message] : [];
-    });
-  }
-  get lastState(): Extract<ServerMessage, { t: 'state' }> | undefined {
-    return [...this.messages]
-      .reverse()
-      .find((m): m is Extract<ServerMessage, { t: 'state' }> => m.t === 'state');
-  }
-}
-
-class FakeCtx {
-  readonly sockets: FakeSocket[] = [];
-  alarm: number | null = null;
-  alarmWrites = 0;
-  autoResponse: unknown = null;
-  acceptedViaHibernation = 0;
-  readonly storage = {
-    setAlarm: (t: number) => {
-      this.alarm = t;
-      this.alarmWrites++;
-      return Promise.resolve();
-    },
-    getAlarm: () => Promise.resolve(this.alarm),
-    deleteAlarm: () => {
-      this.alarm = null;
-      return Promise.resolve();
-    },
-  };
-  acceptWebSocket(ws: HibernatableWebSocket): void {
-    this.acceptedViaHibernation++;
-    this.sockets.push(ws as FakeSocket);
-  }
-  getWebSockets(): HibernatableWebSocket[] {
-    return this.sockets.filter((s) => s.readyState === 1);
-  }
-  setWebSocketAutoResponse(pair?: unknown): void {
-    this.autoResponse = pair;
-  }
-  blockConcurrencyWhile<T>(cb: () => Promise<T>): Promise<T> {
-    return cb();
-  }
-}
-
-class Harness {
-  now = 1_000_000;
-  readonly ctx = new FakeCtx();
-  readonly logs: unknown[] = [];
-  host: RoomHost;
-  private n = 0;
-  constructor(readonly store: RoomStore = createMemoryStore()) {
-    this.host = this.makeHost();
-  }
-  private makeHost(): RoomHost {
-    let ids = 0;
-    return new RoomHost({
-      ctx: this.ctx as unknown as DurableObjectState,
-      store: this.store,
-      env: createRoomEnv({
-        clock: { now: () => this.now },
-        rng: createSeededRng(7),
-        newId: () => `id${++ids}`,
-        newToken: () => `tok-${'x'.repeat(10)}-${++this.n}`,
-        log: (e) => this.logs.push(e),
-      }),
-      clock: { now: () => this.now },
-      makeAutoResponse: (request, response) => ({ request, response }),
-      newConnId: () => `conn${++this.n}`,
-    });
-  }
-  /** What happens when the runtime evicts the object and builds a new one over the same sockets. */
-  async rebuild(): Promise<void> {
-    this.host = this.makeHost();
-    await this.host.init();
-  }
-  async start(code = 'ABCD'): Promise<string> {
-    await this.host.init();
-    const created = await this.host.create(code);
-    if (!created) throw new Error('not created');
-    return created.hostToken;
-  }
-  connect(): FakeSocket {
-    const ws = new FakeSocket();
-    this.host.accept(ws);
-    return ws;
-  }
-  async send(ws: FakeSocket, msg: ClientMessage | string): Promise<void> {
-    await this.host.message(ws, typeof msg === 'string' ? msg : JSON.stringify(msg));
-  }
-  async joinHost(token: string): Promise<FakeSocket> {
-    const ws = this.connect();
-    await this.send(ws, { v, t: 'join', role: 'host', token });
-    return ws;
-  }
-  async joinPlayer(name: string): Promise<{ ws: FakeSocket; token: string; id: string }> {
-    const ws = this.connect();
-    await this.send(ws, { v, t: 'join', role: 'player', name });
-    const welcome = ws.messages.find(
-      (m): m is Extract<ServerMessage, { t: 'welcome' }> => m.t === 'welcome',
-    );
-    if (welcome?.token === undefined || welcome.playerId === null) throw new Error('join failed');
-    return { ws, token: welcome.token, id: welcome.playerId };
-  }
-}
 
 describe('do adapter', () => {
   it('accepts sockets through the hibernation API and auto-answers ping', async () => {
@@ -181,7 +49,8 @@ describe('do adapter', () => {
     const host = await h.joinHost(token);
     const ana = await h.joinPlayer('Ana');
     await h.joinPlayer('Bea');
-    expect(h.ctx.alarm).toBeNull();
+    // only the lifetime cap is armed until something is due sooner
+    expect(h.ctx.alarm).toBe(1_000_000 + 2 * 60 * 60 * 1000);
     ana.ws.close();
     await h.host.close(ana.ws);
     // the seat hold is the only timer, and it is the one alarm
@@ -190,7 +59,7 @@ describe('do adapter', () => {
     h.now += 60_001;
     await h.host.alarm();
     expect(host.lastState?.room.players.map((p) => p.name)).toEqual(['Bea']);
-    expect(h.ctx.alarm).toBeNull();
+    expect(h.ctx.alarm).toBe(1_000_000 + 2 * 60 * 60 * 1000);
   });
 
   it('unknown code not created', async () => {

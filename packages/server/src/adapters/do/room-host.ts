@@ -8,7 +8,6 @@ import {
 import type { Clock } from '../../lib/clock';
 import {
   DEFAULT_ABUSE_CONFIG,
-  DEFAULT_BUCKET_CONFIG,
   byteLengthOf,
   checkFrameSize,
   consume,
@@ -16,6 +15,7 @@ import {
   createBucket,
   recordViolation,
   type AbuseTracker,
+  type BucketConfig,
   type BucketState,
 } from '../../lib/rate-limiter';
 import {
@@ -28,7 +28,8 @@ import {
   type RoomState,
 } from '../../room';
 import type { Identity } from '../../room/room-state';
-import type { RoomStore } from './room-store';
+import { DEFAULT_COST_GUARD, dueAction, planAlarm, type CostGuardConfig } from './cost-guard';
+import type { RoomStore, StoredRoom } from './room-store';
 
 /** Kept in the socket attachment (limit 16,384 bytes); it must stay tiny. */
 interface Attachment {
@@ -46,6 +47,7 @@ export interface RoomHostDeps {
   /** Builds the ping/pong pair; injected because `WebSocketRequestResponsePair` only exists in workerd. */
   readonly makeAutoResponse: (request: string, response: string) => unknown;
   readonly newConnId: () => string;
+  readonly guard?: CostGuardConfig;
 }
 
 const FAILED_JOINS_PER_MINUTE = { ratePerSec: 0.2, burst: 10 };
@@ -57,9 +59,18 @@ const FAILED_JOINS_PER_MINUTE = { ratePerSec: 0.2, burst: 10 };
  */
 export class RoomHost {
   private state: RoomState | null = null;
+  private createdAt = 0;
+  private lastActiveAt = 0;
+  private readonly guard: CostGuardConfig;
+  private readonly bucketConfig: BucketConfig;
   private failedJoins: BucketState;
 
   constructor(private readonly deps: RoomHostDeps) {
+    this.guard = deps.guard ?? DEFAULT_COST_GUARD;
+    this.bucketConfig = {
+      ratePerSec: this.guard.maxMessagesPerSecond,
+      burst: this.guard.maxMessagesPerSecond * 2,
+    };
     deps.ctx.setWebSocketAutoResponse(deps.makeAutoResponse('ping', 'pong'));
     this.failedJoins = createBucket(FAILED_JOINS_PER_MINUTE, deps.clock.now());
   }
@@ -67,7 +78,10 @@ export class RoomHost {
   /** Loads persisted state once, before any event is handled. */
   async init(): Promise<void> {
     await this.deps.ctx.blockConcurrencyWhile(async () => {
-      this.state = await this.deps.store.load();
+      const stored = await this.deps.store.load();
+      this.state = stored?.state ?? null;
+      this.createdAt = stored?.createdAt ?? 0;
+      this.lastActiveAt = stored?.lastActiveAt ?? 0;
     });
   }
 
@@ -79,8 +93,16 @@ export class RoomHost {
   async create(code: string): Promise<{ hostToken: string } | null> {
     if (this.state !== null) return null;
     const created = createRoom(this.deps.env, { code });
+    // Claimed synchronously, before the first await, so a concurrent create sees a collision.
     this.state = created.state;
-    await this.deps.store.save(created.state);
+    this.createdAt = this.lastActiveAt = this.deps.clock.now();
+    try {
+      await this.deps.store.save(this.stored(created.state));
+      await this.setAlarmFor(null);
+    } catch (error) {
+      this.state = null;
+      throw error;
+    }
     return { hostToken: created.hostToken };
   }
 
@@ -89,7 +111,7 @@ export class RoomHost {
     const attachment: Attachment = {
       connId: this.deps.newConnId(),
       identity: null,
-      bucket: createBucket(DEFAULT_BUCKET_CONFIG, this.deps.clock.now()),
+      bucket: createBucket(this.bucketConfig, this.deps.clock.now()),
       abuse: createAbuseTracker(),
     };
     this.deps.ctx.acceptWebSocket(server);
@@ -159,7 +181,7 @@ export class RoomHost {
       finish(attachment.identity);
       return;
     }
-    const limited = consume(bucket, now, DEFAULT_BUCKET_CONFIG);
+    const limited = consume(bucket, now, this.bucketConfig);
     bucket = limited.state;
     if (!limited.allowed) {
       reply('RATE_LIMITED', parsed.message.t);
@@ -228,8 +250,23 @@ export class RoomHost {
   async alarm(): Promise<void> {
     const state = this.state;
     if (state === null) return;
+    const now = this.deps.clock.now();
+    const action = dueAction(this.planInputs(null), now);
     try {
-      await this.apply(handleAlarm(state, this.deps.clock.now(), this.deps.env));
+      if (action === 'expire') {
+        // No "room ended" message exists in the protocol, so clients get `kicked` and a close reason.
+        for (const ws of this.deps.ctx.getWebSockets()) {
+          ws.send(encodeFrame({ v: PROTOCOL_VERSION, t: 'kicked' }));
+          ws.close(1000, 'room expired');
+        }
+        await this.destroy('room.expired');
+        return;
+      }
+      if (action === 'idle-delete') {
+        await this.destroy('room.idle_deleted');
+        return;
+      }
+      await this.apply(handleAlarm(state, now, this.deps.env));
     } catch {
       // Swallowed on purpose: a thrown alarm is retried with backoff, which would replay a failing step.
       this.deps.env.log?.({
@@ -238,19 +275,43 @@ export class RoomHost {
         roomCode: state.code,
         code: 'ROOM_ERROR',
       });
-      await this.rearm(state);
+      await this.deps.ctx.storage.setAlarm(now + 5_000);
     }
   }
 
-  private async rearm(state: RoomState): Promise<void> {
-    const next = this.deps.clock.now() + 5_000;
-    if ((state.timers?.length ?? 0) > 0) await this.deps.ctx.storage.setAlarm(next);
+  private async destroy(event: string): Promise<void> {
+    const code = this.state?.code;
+    this.state = null;
+    await this.deps.store.destroy();
+    if (code !== undefined) this.deps.env.log?.({ level: 'info', event, roomCode: code });
+  }
+
+  private stored(state: RoomState): StoredRoom {
+    return { state, createdAt: this.createdAt, lastActiveAt: this.lastActiveAt };
+  }
+
+  private planInputs(roomAlarmAt: number | null) {
+    return {
+      roomAlarmAt,
+      createdAt: this.createdAt,
+      lastActiveAt: this.lastActiveAt,
+      connectedSockets: this.deps.ctx.getWebSockets().length,
+      config: this.guard,
+    };
+  }
+
+  private async setAlarmFor(roomAlarmAt: number | null): Promise<void> {
+    await this.deps.ctx.storage.setAlarm(planAlarm(this.planInputs(roomAlarmAt)).at);
   }
 
   /** Persists the new state, delivers sends, then sets or clears the single alarm. */
   private async apply(result: RoomResult): Promise<void> {
+    const changed = result.state !== this.state;
     this.state = result.state;
-    await this.deps.store.save(result.state);
+    if (changed) {
+      this.lastActiveAt = this.deps.clock.now();
+      await this.deps.store.save(this.stored(result.state));
+    }
 
     const sockets = new Map<string, HibernatableWebSocket>();
     for (const ws of this.deps.ctx.getWebSockets()) {
@@ -261,8 +322,8 @@ export class RoomHost {
       sockets.get(send.to)?.send(encodeFrame(send.msg satisfies ServerMessage));
     for (const close of result.close) sockets.get(close.conn)?.close(1000, close.reason);
 
-    if (result.alarmAt === null) await this.deps.ctx.storage.deleteAlarm();
-    else await this.deps.ctx.storage.setAlarm(result.alarmAt);
+    // One alarm serves room timers, the idle deadline and the lifetime cap.
+    await this.setAlarmFor(result.alarmAt);
   }
 }
 
