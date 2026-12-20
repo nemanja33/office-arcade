@@ -2,8 +2,8 @@
 id: 0010
 title: Room core: lobby, players, reconnect, kick, lock
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0005, 0006, 0007, 0008, 0009]
 touches:
@@ -63,7 +63,8 @@ Tokens are compared in constant time where practical. Store tokens only in room 
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `packages/server/src/room/` : `room-state.ts` (`RoomState`, `PlayerRecord`, `Conn`, `Identity`, `RoomResult`, `buildRoomView`, `errorMessage`), `room-env.ts` (`RoomEnv`, `RoomConfig`, `DEFAULT_ROOM_CONFIG` 12 players / 60 s seat hold, `GameMessageHandler` seam), `lobby.ts` (join, kick, lock, select_game, lobby disconnect, `commit` broadcast helper, `tokensEqual`), `room.ts` (`createRoom`, `handleMessage` dispatcher, `handleDisconnect`), `index.ts`, tests `room.test.ts` (23 tests incl. parameterised `join errors`), `lobby.test.ts`, and a test helper `test-session.ts` (a fake adapter: tracks identities, applies `bind` and `close`, records every send).
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` green (server 60 tests). Named tests present: `join and broadcast`, `reconnect with token`, `join errors`, `host only controls`, `select game validates id`, `room never leaks tokens`, `room state round trips`. No `ws`, `cloudflare:*` or `node:*` imports in `room/`.
+- Product decisions made here: new players join only in `lobby`; a valid token reconnects in any phase, also while locked. Join check order for a new player: `PHASE` (not lobby) -> `FORBIDDEN` (locked) -> `FULL` (players >= `maxPlayers`, bots included) -> `INVALID` (missing, banned, reserved or duplicate name; duplicates are case-insensitive after normalization). Unknown token (never issued, or the player was kicked) is `NOT_FOUND`; kicking deletes the player and token, and frees the name. Host join without or with a wrong `hostToken` is `FORBIDDEN`; a new host connection replaces and closes the old one (`reason: 'replaced'`); the host `welcome` has `playerId: null` and no token. Same rule for a player reconnecting while an older socket is open. A bound connection sending `join` again is `INVALID`; an unbound connection sending anything else is `FORBIDDEN`. Kick of an unknown player is `NOT_FOUND`. `lock` and `select_game` that change nothing are silent no-ops (no seq bump). `select_game` is host only, lobby only (`PHASE` otherwise), id must be in `env.manifests` (`INVALID`). Messages `start_game`, `end_game`, `back_to_lobby`, `game` go to `env.onGameMessage`, default `error PHASE`.
+- Decisions and deviations: (1) `RoomState.connections` stores bound `{id, identity}` pairs because a pure reducer needs the recipient list; this duplicates the socket attachments (adapters keep both in step through `bind` and `close`). (2) `RoomResult.bind` is a single binding, which is enough because one message binds at most one connection. (3) A stale or already-replaced connection's `handleDisconnect` is a no-op, so replacing a socket never marks a player disconnected. (4) `state` messages carry `game: null` for now; 0014 builds per-viewer game views. (5) Added `test-session.ts`, which is not in `touches`; it is a test-only helper and 0011/0014 tests can reuse it. (6) Time-to-live of idle rooms and seat expiry are not here (0011, 0018). (7) Per-connection rate limiting and violation counting are adapter work.
+- Follow-up tickets proposed: none.
