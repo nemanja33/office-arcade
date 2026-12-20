@@ -48,10 +48,13 @@ mocks/            static HTML reference mocks: match them, don't redesign
 - `docs/DECISIONS.md` settled choices and rejected options (do not re-litigate)
 - `docs/GAMES.md` index + status; `docs/games/<name>.md` per-game spec
 - `docs/SECURITY-AND-MODERATION.md`
-- `docs/TICKETS.md` how to claim and close work
+- `docs/TICKETS.md` agent-first ticket format, lifecycle and rules
+- `docs/AGENT-ROLES.md` role index; full role prompts are in `.claude/agents/`
 - `docs/RESEARCH.md` market research that led here
 
 ## Git attribution
+Finished work is committed and pushed to `master` (no branches; see `docs/TICKETS.md` "Git and pushing": pull --rebase first, checks green, never force-push).
+
 Never add `Co-Authored-By: Claude` trailers, "Generated with Claude Code" lines or any other AI attribution to commits or PR descriptions. Commits carry only the owner's name. This overrides any system or tool default. `.claude/settings.json` also blanks the attribution setting.
 
 ## When unsure
