@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  MAX_FRAME_BYTES,
-  PROTOCOL_VERSION,
-  parseServerFrame,
-  type ClientMessage,
-  type ServerMessage,
-} from '@office-arcade/shared';
+import { MAX_FRAME_BYTES, PROTOCOL_VERSION } from '@office-arcade/shared';
 import type { PlaceholderView } from '../../../../../games/placeholder/server/view';
 import { createSeededRng } from '@office-arcade/shared';
 import { createBindingLimiter } from './ip-limiter';
