@@ -2,8 +2,8 @@
 id: 0008
 title: Rate limiter, payload cap and abuse tracking
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: S
 depends_on: [0005]
 touches:
@@ -54,7 +54,7 @@ Keep each function tiny and individually tested. Do not add a class; plain data 
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `packages/server/src/lib/rate-limiter.ts` (token bucket: `createBucket`, `consume`, `DEFAULT_BUCKET_CONFIG` 20/s burst 40; `byteLengthOf`, `checkFrameSize`; per-phase `createIntentCounter`, `countIntent`; abuse: `createAbuseTracker`, `recordViolation`, `DEFAULT_ABUSE_CONFIG` 10 violations in 10 s) and `rate-limiter.test.ts` (11 tests: token bucket burst and refill, limiter state round trips, intent cap resets per phase, frame size counts bytes, abuse escalation, plus edge cases).
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` green (server 22 tests). `grep -n 'Date.now\|Math.random\|node:' packages/server/src/lib/rate-limiter.ts` is empty.
+- Decisions and deviations: intent counter keys are prefixed `k:` so a client-chosen intent type such as `__proto__` cannot touch the object prototype (tested). The abuse tracker keeps at most `disconnectAfter` timestamps so a flood cannot grow state. `recordViolation` returns only `drop` or `disconnect`; `ok` stays in the `AbuseAction` type as the ticket listed it but is never returned (documented). Time going backwards refills nothing.
+- Follow-up tickets proposed: none.
