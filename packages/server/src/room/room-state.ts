@@ -28,12 +28,23 @@ export interface BoundConnection {
   readonly identity: Identity;
 }
 
+/** The running game. `state` is the plugin's plain-JSON state; the room never looks inside it. */
+export interface GameSlot {
+  readonly id: string;
+  readonly state: unknown;
+  /** Seeded rng state, saved after every step so a hibernated room continues identically. */
+  readonly rngState: number;
+  /** Consecutive plugin failures; three end the game safely. */
+  readonly failures: number;
+}
+
 /** Everything the room persists. Plain JSON: it must survive hibernation and storage round trips. */
 export interface RoomState {
   readonly code: string;
   readonly phase: RoomPhase;
   readonly locked: boolean;
   readonly selectedGameId: string | null;
+  readonly game: GameSlot | null;
   readonly hostToken: string;
   readonly hostConnected: boolean;
   readonly players: readonly PlayerRecord[];
@@ -87,6 +98,7 @@ export function createInitialState(code: string, hostToken: string): RoomState {
     phase: 'lobby',
     locked: false,
     selectedGameId: null,
+    game: null,
     hostToken,
     hostConnected: false,
     players: [],

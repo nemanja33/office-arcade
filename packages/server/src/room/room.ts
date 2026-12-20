@@ -1,5 +1,11 @@
 import type { ClientMessage } from '@office-arcade/shared';
 import {
+  applyPlayerStatusHooks,
+  attachGameViews,
+  handleGameMessage,
+  handleGameTimer,
+} from './game-runner';
+import {
   commit,
   handleJoin,
   handleKick,
@@ -39,6 +45,10 @@ export function handleMessage(
   msg: ClientMessage,
   env: RoomEnv,
 ): RoomResult {
+  return finalize(state, dispatch(state, conn, msg, env), env);
+}
+
+function dispatch(state: RoomState, conn: Conn, msg: ClientMessage, env: RoomEnv): RoomResult {
   if (msg.t === 'join') return handleJoin(state, conn, msg, env);
   if (conn.identity === null) return reject(state, conn, 'FORBIDDEN', msg.t);
   switch (msg.t) {
@@ -52,15 +62,18 @@ export function handleMessage(
     case 'end_game':
     case 'back_to_lobby':
     case 'game':
-      return env.onGameMessage
-        ? env.onGameMessage(state, conn, msg, env)
-        : reject(state, conn, 'PHASE', msg.t);
+      return (env.onGameMessage ?? handleGameMessage)(state, conn, msg, env);
   }
 }
 
 /** The socket closed (or errored). Never throws; a stale connection id is a no-op. */
 export function handleDisconnect(state: RoomState, conn: Conn, env: RoomEnv): RoomResult {
-  return handleLobbyDisconnect(state, conn, env);
+  return finalize(state, handleLobbyDisconnect(state, conn, env), env);
+}
+
+/** After every operation: tell the running game about player changes, then attach game views. */
+function finalize(before: RoomState, result: RoomResult, env: RoomEnv): RoomResult {
+  return attachGameViews(applyPlayerStatusHooks(before, result, env), env);
 }
 
 /**
@@ -68,6 +81,10 @@ export function handleDisconnect(state: RoomState, conn: Conn, env: RoomEnv): Ro
  * spurious or late call with nothing due returns the state unchanged.
  */
 export function handleAlarm(state: RoomState, now: number, env: RoomEnv): RoomResult {
+  return finalize(state, fireDueTimers(state, now, env), env);
+}
+
+function fireDueTimers(state: RoomState, now: number, env: RoomEnv): RoomResult {
   const due = dueTimerIds(state.timers, now);
   if (due.length === 0) return makeResult(state);
 
@@ -85,8 +102,12 @@ export function handleAlarm(state: RoomState, now: number, env: RoomEnv): RoomRe
         current = { ...current, players: current.players.filter((p) => p.id !== playerId) };
         changed = true;
       }
-    } else if (id.startsWith(GAME_TIMER_PREFIX) && env.onGameTimer) {
-      const result = env.onGameTimer(current, id.slice(GAME_TIMER_PREFIX.length), env);
+    } else if (id.startsWith(GAME_TIMER_PREFIX)) {
+      const result = (env.onGameTimer ?? handleGameTimer)(
+        current,
+        id.slice(GAME_TIMER_PREFIX.length),
+        env,
+      );
       current = result.state;
       sends.push(...result.sends);
       close.push(...result.close);

@@ -268,10 +268,13 @@ describe('room', () => {
     expect(s.state.locked).toBe(false);
   });
 
-  it('game messages go to the injectable handler, and default to PHASE', () => {
+  it('game messages go to the game runner by default, or to an injected handler', () => {
     const s = new TestSession();
     s.joinHost('h');
-    for (const t of ['start_game', 'end_game', 'back_to_lobby'] as const) {
+    // with no game selected or running, the runner refuses each one with a typed error
+    s.send('h', { v, t: 'start_game' });
+    expect(s.errorCode('h')).toBe('INVALID');
+    for (const t of ['end_game', 'back_to_lobby'] as const) {
       s.send('h', { v, t });
       expect(s.errorCode('h')).toBe('PHASE');
     }

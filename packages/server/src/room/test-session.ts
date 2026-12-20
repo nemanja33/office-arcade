@@ -5,6 +5,7 @@ import {
   type ClientMessage,
   type ServerMessage,
 } from '@office-arcade/shared';
+import { createDefaultRegistry } from '../games/default-registry';
 import { createManualClock, type ManualClock } from '../lib/clock';
 import { createTextFilter } from '../lib/text-filter';
 import { DEFAULT_ROOM_CONFIG, type RoomEnv } from './room-env';
@@ -43,6 +44,7 @@ export class TestSession {
       filter: createTextFilter(),
       config: DEFAULT_ROOM_CONFIG,
       manifests: GAME_MANIFESTS,
+      registry: createDefaultRegistry(),
       ...overrides,
     };
     const created = createRoom(this.env, { code: 'ABCD' });

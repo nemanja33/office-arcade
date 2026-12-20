@@ -2,8 +2,8 @@
 id: 0014
 title: Room game runner: start, intents, views, timers, results
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0011, 0012, 0013]
 touches:
@@ -65,7 +65,7 @@ Keep orchestration in `game-runner.ts` and call it from `room.ts` through the se
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: new `room/game-runner.ts` (`handleGameMessage` for `start_game`, `end_game`, `back_to_lobby`, `game`; `handleGameTimer`; `applyPlayerStatusHooks`; `attachGameViews`; `MAX_PLUGIN_FAILURES = 3`), `room/game-runner.test.ts` (16 tests), `games/default-registry.ts` (`createDefaultRegistry()` listing `placeholderPlugin`; relative import so it also works where tsconfig path aliases do not). Edited: `room-state.ts` (`GameSlot` and `RoomState.game = {id, state, rngState, failures} | null`), `room-env.ts` (required `registry`, optional `log` and `debug`, `LogEntry`; `onGameMessage` and `onGameTimer` stay as optional overrides for tests), `room.ts` (every operation now ends in `finalize`: status hooks, then game views; `handleAlarm` sends `game:*` timers to the runner), `index.ts`, `room.test.ts` (the default for game messages is now the runner, so `start_game` with no game is `INVALID`), `test-session.ts` (default registry).
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` exit 0 (server 147 tests). Named tests present: `start validation`, `room never sends another viewer's view`, `actor comes from connection`, `plugin timers`, `scores persist across games`, `room survives hibernation mid-game`, `plugin errors are contained`, plus status hooks (disconnect, replay on reconnect, kick, seat expiry), `end_game`, failing timers and init, non-JSON state in debug mode, a throwing `viewFor`.
+- Decisions and deviations: (1) Game views are attached in one place, `attachGameViews`, which rewrites every outgoing `state` message from the final state (fresh seq, room view, the recipient's own view) and keeps only the last `state` per recipient per operation. This let me leave `lobby.ts` untouched (it is not in `touches`). (2) A rejected or no-op intent returns the same state object and sends nothing (only the saved rng position is updated), so rejected input is silent for everyone else. (3) Player changes (connect, disconnect, kick, seat expiry) are detected by comparing the room before and after an operation and are passed to `onPlayerStatus` as `connected`, `disconnected` or `left`. (4) The room starts a game with a seeded rng drawn from `env.rng`; the game's rng state is saved after every step. (5) `end` clears the game slot, as the ticket says, so the placeholder's own reveal view (authors and votes) is not available once the room is in `results`; the results screen (0027) must use the room scoreboard. If the TV should show the reveal, that is a follow-up. (6) The runner never calls the per-phase intent cap from 0008 because the placeholder declares none. (7) Logs carry only event, room code, game id and a code, never user text; thrown error messages are not logged. (8) A throwing `viewFor` logs and sends `game: null` rather than breaking the room. (9) Player count for start is all players (humans only until 0015).
+- Follow-up tickets proposed: optional ticket to keep the final reveal visible on the host screen before the game slot is cleared (see 5).
