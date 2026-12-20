@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Shell mock: host lobby</title><link rel="stylesheet" href="shell.css">
+<style>
+.states{grid-template-columns:1fr}
+.tv{container-type:inline-size;background:var(--color-bg);border:2px solid var(--color-border);border-radius:var(--radius-l);padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-5)}
+.brandbar{display:flex;justify-content:space-between;align-items:baseline}.role{color:var(--color-ink-muted);font-size:var(--text-s)}
+.lobby{display:grid;gap:var(--space-5);grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:stretch}
+@container (max-width:44rem){.lobby{grid-template-columns:1fr}}
+.stub{--code-size:clamp(3.5rem,13cqi,8rem);text-align:center;align-content:start}
+.join-line,.enter{color:var(--color-ink-muted)}.url{font-size:var(--text-l);font-weight:700}
+.stub .qr-slot{width:min(100%,14rem);margin-inline:auto}
+.side{padding:var(--space-2)}
+.count{font-size:var(--text-l);font-weight:700}
+.players{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:var(--space-2)}
+.empty{border:2px dashed var(--color-border);border-radius:var(--radius-m);padding:var(--space-6) var(--space-5);color:var(--color-ink-muted)}.empty strong{color:var(--color-ink);font-size:var(--text-l)}
+.controls{margin-top:auto}
+.side{display:flex;flex-direction:column}
+.start-hint{margin:0}
+</style></head><body>
+<main class="sheet">
+<header><h1>Host lobby</h1><nav aria-label="States on this page"><ul>
+<li><a href="#empty">0 players</a></li><li><a href="#three">3 players</a></li><li><a href="#twelve">12 players</a></li><li><a href="../index.html">All mocks</a></li></ul></nav></header>
+<p class="hint" style="margin-bottom:var(--space-5);max-width:60ch">Read from across a room: the code and the player count are the largest things on screen. Each Remove button names the player it removes.</p>
+<div class="states">
+<section class="state" id="empty"><h2>0 players<small>Empty state: the code is the star, the start button waits.</small></h2>
+<div class="tv"><div class="brandbar"><span class="brand">Office Arcade</span><span class="role">Host screen</span></div>
+<div class="lobby">
+<div class="stub stack" style="--stack-gap:var(--space-4)"><p class="join-line">Join on your phone at</p><p class="url">arcade.example/play</p>
+<p class="enter">Enter the room code</p><p class="code" aria-label="Room code A B C D">ABCD</p>
+<div class="qr-slot" role="img" aria-label="QR code placeholder: the join link as a QR code">QR code for<br>arcade.example/play/ABCD</div>
+<p class="hint">Cannot scan? Type the address and code.</p></div>
+<div class="side stack"><p class="count" aria-live="polite">0 of 12 players</p><div class="empty"><p><strong>No players yet.</strong></p><p>Open the link or scan the code on a phone. Names appear here as people join.</p></div>
+<div class="controls stack" style="--stack-gap:var(--space-3)"><div class="cluster"><button class="quiet" type="button">Lock room</button><button type="button" disabled>Start game</button></div><p class="hint start-hint">Waiting for at least one player.</p></div></div>
+</div></div></section><section class="state" id="three"><h2>3 players, one bot<small>A bot fills a seat; reconnecting players show as Away.</small></h2>
+<div class="tv"><div class="brandbar"><span class="brand">Office Arcade</span><span class="role">Host screen</span></div>
+<div class="lobby">
+<div class="stub stack" style="--stack-gap:var(--space-4)"><p class="join-line">Join on your phone at</p><p class="url">arcade.example/play</p>
+<p class="enter">Enter the room code</p><p class="code" aria-label="Room code A B C D">ABCD</p>
+<div class="qr-slot" role="img" aria-label="QR code placeholder: the join link as a QR code">QR code for<br>arcade.example/play/ABCD</div>
+<p class="hint">Cannot scan? Type the address and code.</p></div>
+<div class="side stack"><p class="count" aria-live="polite">3 of 12 players</p><ul class="players" aria-label="Players">
+<li class="player"><span class="name">Ana</span><button class="danger" type="button">Remove<span class="visually-hidden"> Ana</span></button></li>
+<li class="player"><span class="name">Dev from IT</span><button class="danger" type="button">Remove<span class="visually-hidden"> Dev from IT</span></button></li>
+<li class="player"><span class="name">Bot Barry <span class="badge">Bot</span></span><button class="danger" type="button">Remove<span class="visually-hidden"> Bot Barry</span></button></li>
+</ul>
+<div class="controls stack" style="--stack-gap:var(--space-3)"><div class="cluster"><button class="quiet" type="button">Lock room</button><button type="button">Start game</button></div></div></div>
+</div></div></section><section class="state" id="twelve"><h2>12 players, full and locked<small>Maximum room. Joining is closed and the host is told why.</small></h2>
+<div class="tv"><div class="brandbar"><span class="brand">Office Arcade</span><span class="role">Host screen</span></div>
+<div class="lobby">
+<div class="stub stack" style="--stack-gap:var(--space-4)"><p class="join-line">Join on your phone at</p><p class="url">arcade.example/play</p>
+<p class="enter">Enter the room code</p><p class="code" aria-label="Room code A B C D">ABCD</p>
+<div class="qr-slot" role="img" aria-label="QR code placeholder: the join link as a QR code">QR code for<br>arcade.example/play/ABCD</div>
+<p class="hint">Cannot scan? Type the address and code.</p></div>
+<div class="side stack"><p class="count" aria-live="polite">12 of 12 players · room is full · room is locked</p><ul class="players" aria-label="Players">
+<li class="player"><span class="name">Ana</span><button class="danger" type="button">Remove<span class="visually-hidden"> Ana</span></button></li>
+<li class="player"><span class="name">Dev from IT</span><button class="danger" type="button">Remove<span class="visually-hidden"> Dev from IT</span></button></li>
+<li class="player"><span class="name">Priya from Finance</span><button class="danger" type="button">Remove<span class="visually-hidden"> Priya from Finance</span></button></li>
+<li class="player"><span class="name">Marcus</span><button class="danger" type="button">Remove<span class="visually-hidden"> Marcus</span></button></li>
+<li class="player" data-away="true"><span class="name">Jo <span class="badge">Away</span></span><button class="danger" type="button">Remove<span class="visually-hidden"> Jo</span></button></li>
+<li class="player"><span class="name">Sam</span><button class="danger" type="button">Remove<span class="visually-hidden"> Sam</span></button></li>
+<li class="player"><span class="name">Lena</span><button class="danger" type="button">Remove<span class="visually-hidden"> Lena</span></button></li>
+<li class="player"><span class="name">Omar</span><button class="danger" type="button">Remove<span class="visually-hidden"> Omar</span></button></li>
+<li class="player"><span class="name">Tess</span><button class="danger" type="button">Remove<span class="visually-hidden"> Tess</span></button></li>
+<li class="player"><span class="name">Ibrahim</span><button class="danger" type="button">Remove<span class="visually-hidden"> Ibrahim</span></button></li>
+<li class="player"><span class="name">Chloe</span><button class="danger" type="button">Remove<span class="visually-hidden"> Chloe</span></button></li>
+<li class="player"><span class="name">Wei</span><button class="danger" type="button">Remove<span class="visually-hidden"> Wei</span></button></li>
+</ul><div class="notice" role="status"><strong>Room is full.</strong>Remove a player to make space for someone else.</div>
+<div class="controls stack" style="--stack-gap:var(--space-3)"><div class="cluster"><button class="quiet" type="button">Unlock room</button><button type="button">Start game</button></div></div></div>
+</div></div></section>
+</div></main></body></html>

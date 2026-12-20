@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark">
+<title>Shell mock: phone shell</title><link rel="stylesheet" href="shell.css">
+<style>
+.hero{font-size:var(--text-xl);font-weight:800}
+.room{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-3)}
+.room .tag{font-weight:800;letter-spacing:.14em}
+.banner{position:sticky;top:0;padding:var(--space-3) var(--space-4);border-radius:var(--radius-m);background:var(--color-danger);color:var(--color-bg);font-weight:700}
+.pulse{display:inline-block;width:.75em;height:.75em;border-radius:50%;background:currentColor;margin-right:var(--space-2);animation:p 1.2s ease-in-out infinite}
+@keyframes p{50%{opacity:.25}}
+.me{border-color:var(--color-accent)}
+</style></head><body>
+<main class="sheet">
+<header><h1>Phone shell</h1><nav aria-label="States on this page"><ul>
+<li><a href="#name">Name entry</a></li><li><a href="#waiting">Waiting</a></li><li><a href="#reconnecting">Reconnecting</a></li><li><a href="#away">Host away</a></li><li><a href="#removed">Removed</a></li><li><a href="../index.html">All mocks</a></li></ul></nav></header>
+<div class="states">
+
+<section class="state" id="name"><h2>Name entry<small>Arrived from the QR code, so the room code is already filled in.</small></h2>
+<div class="phone"><div class="room"><span class="brand">Office Arcade</span><span>Room <span class="tag">ABCD</span></span></div>
+<form class="stack" action="#" onsubmit="return false"><h2>What should we call you?</h2>
+<div><label for="nm">Your name</label><input id="nm" placeholder="Priya from Finance" maxlength="20" autocomplete="nickname" autofocus><p class="hint">Everyone in the room sees it. Up to 20 characters.</p></div>
+<button class="wide">Join room</button></form></div></section>
+
+<section class="state" id="waiting"><h2>Waiting<small>In the lobby. Calm, one clear sentence, no controls to hunt for.</small></h2>
+<div class="phone"><div class="room"><span class="brand">Office Arcade</span><span>Room <span class="tag">ABCD</span></span></div>
+<div class="stack"><p class="hero">You’re in, Priya.</p><p>Waiting for the host to start a game. Keep this page open; you can lock your screen and come back.</p></div>
+<ul class="stack" style="list-style:none;margin:0;padding:0;--stack-gap:var(--space-2)" aria-label="Players in the room"><li class="player me"><span class="name">Priya from Finance <span class="badge">You</span></span></li><li class="player"><span class="name">Ana</span></li><li class="player"><span class="name">Dev from IT</span></li><li class="player"><span class="name">Bot Barry <span class="badge">Bot</span></span></li></ul>
+<p class="hint grow" role="status">4 players so far.</p></div></section>
+
+<section class="state" id="reconnecting"><h2>Reconnecting<small>Shown over whatever the player was doing. Retries on their own; wakes up when the phone does.</small></h2>
+<div class="phone"><div class="banner" role="status"><span class="pulse" aria-hidden="true"></span>Connection lost. Reconnecting…</div>
+<div class="room"><span class="brand">Office Arcade</span><span>Room <span class="tag">ABCD</span></span></div>
+<div class="stack"><p class="hero">Hang on, Priya.</p><p>Your seat is held for 60 seconds. If it takes longer, join again with the same name.</p></div>
+<button class="quiet wide grow">Try now</button></div></section>
+
+<section class="state" id="away"><h2>Host away<small>The host screen disconnected; the room is still open.</small></h2>
+<div class="phone"><div class="room"><span class="brand">Office Arcade</span><span>Room <span class="tag">ABCD</span></span></div>
+<div class="stack"><p class="hero">The host screen is offline.</p><p>The game continues when it comes back. Nothing you did is lost.</p></div>
+<p class="hint grow" role="status">Waiting for the host…</p></div></section>
+
+<section class="state" id="removed"><h2>Removed<small>Final state: no retry loop, a way back.</small></h2>
+<div class="phone"><div class="room"><span class="brand">Office Arcade</span><span>Room <span class="tag">ABCD</span></span></div>
+<div class="stack"><p class="hero">The host removed you from the room.</p><p>You can join another room with a new code.</p></div>
+<a class="button wide grow" href="join.html">Join another room</a></div></section>
+
+</div></main></body></html>

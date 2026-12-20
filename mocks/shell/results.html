@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark">
+<title>Shell mock: results</title><link rel="stylesheet" href="shell.css">
+<style>
+.tv{container-type:inline-size;background:var(--color-bg);border:2px solid var(--color-border);border-radius:var(--radius-l);padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-5)}
+.brandbar{display:flex;justify-content:space-between;align-items:baseline}.role{color:var(--color-ink-muted);font-size:var(--text-s)}
+.board{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2);counter-reset:rank}
+.row{display:grid;grid-template-columns:3rem 1fr auto;align-items:center;gap:var(--space-4);padding:var(--space-3) var(--space-4);background:var(--color-surface);border:2px solid var(--color-border);border-radius:var(--radius-m);font-size:clamp(1.125rem,3.2cqi,2rem);counter-increment:rank}
+.row::before{content:counter(rank);font-weight:900;text-align:center}
+.row.first{border-color:var(--color-accent);background:var(--color-tint);font-weight:800}
+.row.first::after{content:none}
+.pts{font-weight:800;font-variant-numeric:tabular-nums}.pts small{font-weight:400;color:var(--color-ink-muted)}
+.win{display:flex;align-items:baseline;gap:var(--space-3);flex-wrap:wrap}.win h2{font-size:var(--text-xl)}
+.states{grid-template-columns:1fr}
+.phone-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),22rem));gap:var(--space-6)}
+.hero{font-size:var(--text-xl);font-weight:800}
+.big{font-size:3.5rem;font-weight:900;line-height:1}
+</style></head><body>
+<main class="sheet">
+<header><h1>Results</h1><nav aria-label="States on this page"><ul>
+<li><a href="#host">Host scoreboard</a></li><li><a href="#phone">Phone result</a></li><li><a href="../index.html">All mocks</a></li></ul></nav></header>
+<div class="states">
+
+<section class="state" id="host"><h2>Host scoreboard<small>Scores from the room, highest first. A tie shares a rank. Bots appear like anyone else, marked.</small></h2>
+<div class="tv"><div class="brandbar"><span class="brand">Office Arcade</span><span class="role">Host screen · Room ABCD</span></div>
+<div class="win"><h2>Dev from IT wins</h2><p>Game over. 4 players.</p></div>
+<ol class="board" aria-label="Final scores">
+<li class="row first"><span>Dev from IT</span><span class="pts">9 <small>points</small></span></li>
+<li class="row"><span>Priya from Finance</span><span class="pts">7 <small>points</small></span></li>
+<li class="row"><span>Ana</span><span class="pts">7 <small>points</small></span></li>
+<li class="row"><span>Bot Barry <span class="badge">Bot</span></span><span class="pts">2 <small>points</small></span></li></ol>
+<div class="cluster"><button type="button">Back to lobby</button><button class="quiet" type="button">Play again</button></div></div></section>
+
+<section class="state" id="phone"><h2>Phone result<small>Personal first, then who won. Waiting on the host to pick what is next.</small></h2>
+<div class="phone-row">
+<div class="phone"><div class="brand">Office Arcade</div><div class="stack"><p>Game over</p><p class="hero">You came second.</p><p class="big">7 <span style="font-size:var(--text-l);font-weight:600">points</span></p><p>Dev from IT won with 9.</p></div><p class="hint grow" role="status">Waiting for the host to choose what’s next.</p></div>
+<div class="phone"><div class="brand">Office Arcade</div><div class="stack"><p>Game over</p><p class="hero">You won!</p><p class="big">9 <span style="font-size:var(--text-l);font-weight:600">points</span></p><p>Priya from Finance and Ana tied for second with 7.</p></div><p class="hint grow" role="status">Waiting for the host to choose what’s next.</p></div>
+</div></section>
+
+</div></main></body></html>

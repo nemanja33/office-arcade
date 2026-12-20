@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark">
+<title>Shell mock: join or create a room</title><link rel="stylesheet" href="shell.css">
+<style>
+.divider{display:flex;align-items:center;gap:var(--space-3);color:var(--color-ink-muted);font-size:var(--text-s)}
+.divider::before,.divider::after{content:"";flex:1;border-top:2px solid var(--color-border);opacity:.5}
+.code-input{font-size:var(--text-l);font-weight:800;letter-spacing:.3em;text-transform:uppercase;text-align:center}
+</style></head><body>
+<main class="sheet">
+<header><h1>Join or create a room</h1><nav aria-label="States on this page"><ul>
+<li><a href="#default">Default</a></li><li><a href="#bad-code">Bad code</a></li><li><a href="#locked">Room locked</a></li><li><a href="#full">Room full</a></li><li><a href="#creating">Creating</a></li><li><a href="../index.html">All mocks</a></li></ul></nav></header>
+<div class="states">
+
+<section class="state" id="default"><h2>Default<small>Opened from a link or typed: the player enters a code and a name.</small></h2>
+<div class="phone"><div class="brand">Office Arcade</div>
+<form class="stack" action="#" onsubmit="return false">
+<h2 id="t1">Join a room</h2>
+<div><label for="c1">Room code</label><input id="c1" class="code-input" value="" placeholder="ABCD" maxlength="4" autocomplete="off" autocapitalize="characters" inputmode="text" aria-describedby="h1">
+<p class="hint" id="h1">Four letters, shown on the big screen.</p></div>
+<div><label for="n1">Your name</label><input id="n1" placeholder="Priya from Finance" maxlength="20" autocomplete="nickname"><p class="hint">Others see this. Up to 20 characters.</p></div>
+<button class="wide">Join room</button></form>
+<div class="divider">or</div>
+<div class="stack"><p>Showing the game on a TV or laptop?</p><a class="button quiet wide" href="#creating">Create a room</a></div></div></section>
+
+<section class="state" id="bad-code"><h2>Bad code<small>Code not found. Nothing is created by a typo.</small></h2>
+<div class="phone"><div class="brand">Office Arcade</div>
+<form class="stack" action="#" onsubmit="return false"><h2>Join a room</h2>
+<div><label for="c2">Room code</label><input id="c2" class="code-input" value="WXYZ" maxlength="4" aria-invalid="true" aria-describedby="e2"><p class="error" id="e2" role="alert">Room WXYZ was not found. Check the code on the big screen and try again.</p></div>
+<div><label for="n2">Your name</label><input id="n2" value="Priya from Finance" maxlength="20"></div>
+<button class="wide">Join room</button></form></div></section>
+
+<section class="state" id="locked"><h2>Room locked<small>The host locked the room; new players cannot join, rejoining players can.</small></h2>
+<div class="phone"><div class="brand">Office Arcade</div>
+<form class="stack" action="#" onsubmit="return false"><h2>Join a room</h2>
+<div><label for="c3">Room code</label><input id="c3" class="code-input" value="KQRT" maxlength="4" aria-invalid="true" aria-describedby="e3"><p class="error" id="e3" role="alert">Room KQRT is locked. Ask the host to unlock it, or rejoin from the phone you used before.</p></div>
+<div><label for="n3">Your name</label><input id="n3" value="Priya from Finance" maxlength="20"></div>
+<button class="wide">Join room</button></form></div></section>
+
+<section class="state" id="full"><h2>Room full<small>12 of 12 seats taken.</small></h2>
+<div class="phone"><div class="brand">Office Arcade</div>
+<form class="stack" action="#" onsubmit="return false"><h2>Join a room</h2>
+<div><label for="c4">Room code</label><input id="c4" class="code-input" value="MPLD" maxlength="4" aria-invalid="true" aria-describedby="e4"><p class="error" id="e4" role="alert">Room MPLD is full: 12 of 12 players. Ask the host to remove someone, or try again in a moment.</p></div>
+<div><label for="n4">Your name</label><input id="n4" value="Priya from Finance" maxlength="20"></div>
+<button class="wide">Join room</button></form></div></section>
+
+<section class="state" id="creating"><h2>Creating a room<small>On the host screen: one button, then the lobby appears. Failure says what to do.</small></h2>
+<div class="phone"><div class="brand">Office Arcade</div>
+<div class="stack"><h2>Create a room</h2><p>This screen becomes the big screen. Players join with a code from their phones.</p>
+<button class="wide" aria-busy="true" disabled>Creating your room…</button>
+<div class="notice" role="alert"><strong>Could not create a room.</strong>Too many rooms from this network just now. Wait a minute, then try again.</div>
+<button class="quiet wide">Try again</button></div></div></section>
+
+</div></main></body></html>
