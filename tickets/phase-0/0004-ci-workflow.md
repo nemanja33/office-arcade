@@ -2,8 +2,8 @@
 id: 0004
 title: CI workflow
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: S
 depends_on: [0002, 0003]
 touches:
@@ -45,7 +45,7 @@ Keep it to one job. Concurrency group cancels superseded runs on the same ref.
 - `gh run list --workflow ci.yml --limit 1 (if gh is authenticated)`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `.github/workflows/ci.yml`, one job `check` on `ubuntu-latest` (15 min timeout): checkout, pnpm setup, Node from `.nvmrc` with pnpm cache, then `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`, `pnpm test`. Triggers: push to `master` and `pull_request`. `permissions: contents: read`. Concurrency group `ci-${{ github.ref }}` cancels superseded runs.
+- Commands run and results: `grep -n 'secrets\|wrangler deploy' .github/workflows/ci.yml` is empty. Prettier check passes on the file. Root `pnpm typecheck && pnpm lint && pnpm test` green.
+- Decisions and deviations: Action majors pinned by tag as the newest found with `git ls-remote`: `actions/checkout@v7`, `actions/setup-node@v7`, `pnpm/action-setup@v6` (first-party plus `pnpm/action-setup` only). `pnpm/action-setup` reads the version from `packageManager` (pnpm@12.30.1). Not verified on GitHub: the `gh` on this machine is a different program (not the GitHub CLI), `actionlint` is not installed, so I could not read the first run's result or lint the file. The owner should check the Actions tab after this push (Actions must be enabled on `nemanja33/office-arcade`); the `pnpm approve-builds` settings in `pnpm-workspace.yaml` should let CI install, but that is untested. Playwright is not part of CI (0029 may add it).
+- Follow-up tickets proposed: none.
