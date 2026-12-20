@@ -2,8 +2,8 @@
 id: 0013
 title: Placeholder game rules (server)
 role: game-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0006, 0007]
 touches:
@@ -56,7 +56,8 @@ Files: `plugin.ts` (the GamePlugin), `state.ts`, `view.ts` (view types, exported
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `games/placeholder/server/` : `plugin.ts` (`placeholderPlugin`, `placeholderIntentSchema`), `state.ts` (state types, constants, `cannedAnswer`), `view.ts` (view and intent types only, for the web views to `import type`), `bots.ts`, `prompts.ts` (10 prompts, 10 canned answers), `index.ts`, tests `placeholder.test.ts` (37 tests) and helper `test-game.ts` (drives the plugin, asserts a JSON round trip after every step, can simulate hibernation). Root `package.json` gained `zod` 4.6.7 as a devDependency (see deviations).
+- Rules as built: write (30 s, `config.writeMs` overrides) with one answer of at most 80 characters per participant, moderated through `ctx.moderate`; vote (20 s, `config.voteMs`) over answers in a shuffled stable order, one changeable vote each, never for your own; results: 1 point per vote received, plus 1 bonus point when exactly one answer was picked by every other participant (only with 3 or more participants), then a single `end` effect with scores for every participant. A phase ends early when every active participant has acted. Timer ids are `write:<round>` and `vote:<round>`, so a late timer for an earlier phase is ignored.
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` exit 0 (server package runs the game tests: 130 tests in total). Named tests present: `early advance`, `timeout fills missing`, `intent validation` (8 parameterised cases plus separate ones for double submit, over-long, empty, filtered text), `viewFor never leaks hidden fields` (host, player A, player B, audience in write, vote and results), `view shape is stable`, `survives hibernation` (hibernating before each of 6 steps), `deterministic game`, `bots finish a game`, `emits end once`. `grep -rn 'Date.now\|Math.random' games` is empty.
+- Decisions and deviations: (1) Root `package.json` change: games compile outside any package, so `zod` imports in `games/*/server` could not resolve; a root devDependency fixes it for every game. (2) Before results the view contains no player ids or names at all (only counts and the viewer's own facts), which makes the leak check a plain text search; names and authors come with the results view. Answer ids are assigned after the shuffle, so they say nothing about submit order. (3) The viewer's own answer id (`myAnswerId`) and vote (`myVote`) are included, for the phone UI. (4) A player who leaves (`status: left`) stops holding up early advance; a plain disconnect during write submits a canned answer, a disconnect during vote does nothing (the timer covers it). (5) Intents from the host or an unknown player are ignored with the state object unchanged (`toBe`). (6) The `end` effect is emitted when the game moves to its `results` phase, together with the final scores; the room's own `results` phase then follows (0014). The game's reveal view exists in the game state at that moment; 0014 must decide whether to keep showing it before clearing game state (the ticket text says the room clears it), so 0027 may need the scores from room state instead.
+- Follow-up tickets proposed: none (0014 should read deviation 6).
