@@ -11,11 +11,11 @@ Pre-code. Docs and 11 static HTML mocks exist (`mocks/`, open `mocks/index.html`
 
 ## Stack (decided)
 - TypeScript (strict) everywhere. pnpm monorepo. Node version pinned in `.nvmrc` (to add in Phase 0).
-- Backend: Cloudflare Durable Objects, one room = one actor. Game logic is plain TS with no platform imports; thin DO adapter + plain-Node adapter for local dev.
-- Web: **Angular** (latest stable at scaffold time; standalone components, signals, built-in control flow, lazy routes; no NgModules). Plain CSS/SCSS with design tokens (no Tailwind unless decided later). Angular CLI builds the app.
+- Backend: Cloudflare Durable Objects, one room = one actor, ONE shared server for all games (games are plugins). Game logic is plain TS with no platform imports; thin DO adapter + plain-Node adapter for local dev. Details and gotchas: `packages/server/CLAUDE.md`.
+- Web: **Angular 22** (standalone, zoneless, signals, built-in control flow, lazy routes; no NgModules; same defaults as the owner's portfolio project). Plain CSS/SCSS with design tokens. Details: `packages/web/CLAUDE.md`.
 - Shared and server packages are framework-free TypeScript. `zod` for message schemas. Test runner for web units: whatever the Angular CLI ships by default (Vitest if available); `vitest` for shared/server. Playwright for e2e later.
 - Approved dependencies: `wrangler`, `typescript`, `zod`, `vitest`, and the Angular CLI with its standard `@angular/*` packages. Ask before adding anything else (including state, UI or animation libraries).
-- The global template's React rules (hooks, RSC, `'use client'`, TanStack Query, Zustand, React Hook Form) do NOT apply. Apply the Angular equivalents: signals for local state, services for shared state, typed reactive forms, OnPush components.
+- The global template's React rules (hooks, RSC, `'use client'`, TanStack Query, Zustand, React Hook Form) do NOT apply. Use the Angular equivalents in `packages/web/CLAUDE.md`.
 
 ## Commands (valid once Phase 0 lands; do not assume they exist yet)
 ```bash
@@ -46,6 +46,7 @@ mocks/            static HTML reference mocks: match them, don't redesign
 - Keep diffs focused. Follow neighboring code. Comments explain why, not what.
 
 ## Docs map
+- `packages/web/CLAUDE.md` Angular rules and gotchas; `packages/server/CLAUDE.md` Node/Durable Objects rules and gotchas (nested files load when you work in those folders)
 - `docs/ROADMAP.md` phases, build order, what is deliberately not scoped
 - `docs/ARCHITECTURE.md` how it fits together (plugin interface, manifest, protocol)
 - `docs/DESIGN.md` tokens, game theming, accessibility, copy

@@ -48,14 +48,17 @@ The lobby lists games from manifests; the server instantiates the plugin by `id`
 - Timers and phases are server-owned. Clients only render the phase they receive.
 - Bots fill empty seats through the plugin's `bots` policy so games work with 2 players.
 
+## Persistence and hibernation (design constraint)
+A Durable Object that is idle is evicted from memory and its class fields are reset; connected sockets survive and the constructor runs again on wake. Therefore: game and room state is plain JSON, persisted to storage after each change and rehydrated on wake; per-connection data lives in the socket attachment; phase timers are alarms, not `setTimeout`. This is why `GamePlugin` state must round-trip through `JSON.stringify` (enforced by a serialization test). Back-end specifics and gotchas: `packages/server/CLAUDE.md`.
+
 ## Ticking games
-Cursor Royale rounds, Chair Derby, Crowd Control, Blend In need a fixed-rate loop (target 20–30 Hz server tick, clients interpolate). Phase games (Reply All, Who Pushed, Bingo, Sketch) use timers only. A room with no ticking game should be able to hibernate. Open questions to verify against current Cloudflare docs in the deploy ticket: how to drive a tick on a Durable Object (alarms vs interval), whether an active tick prevents hibernation, and the cost of that. Keep tick rate and room duration configurable so cost can be capped.
+Cursor Royale rounds, Chair Derby, Crowd Control, Blend In need a fixed-rate loop (target 20–30 Hz server tick, clients interpolate). Phase games (Reply All, Who Pushed, Bingo, Sketch) use timers only. Rooms without a ticking game hibernate between messages. A ticking room stays awake (it cannot hibernate while a tick is active) and is billed for wall-clock duration, so tick rate, players and duration are capped and ticking stops when a round ends. Still to verify against current Cloudflare docs in the deploy ticket: the best way to drive a tick (alarms vs interval) and the exact cost. Keep tick rate and room duration configurable so cost can be capped.
 
 ## Web (Angular)
 - Single Angular app (standalone components, signals, lazy routes). Routes: `/` (join/create), `/host/:code`, `/play/:code`.
-- A **game view registry** maps `gameId` to lazy `loadComponent(() => import('games/<name>/web/host.component'))` (and phone). A game's code downloads only when it starts.
+- A **game view registry** maps `gameId` to lazy `loadComponent(() => import('games/<name>/web/host'))` (and `phone`). A game's code downloads only when it starts.
 - A `RoomConnection` service owns the WebSocket, reconnect token and the latest filtered view as a signal; game components read the view signal and call `send(intent)`. They never open sockets themselves.
-- Realtime views (cursors, race, blob, floor) render to canvas outside change detection and interpolate; menus, lists and results use templates.
+- Realtime views (cursors, race, blob, floor) render to canvas with `requestAnimationFrame` and interpolate; menus, lists and results use templates. Angular specifics (22 defaults, zoneless, signals): `packages/web/CLAUDE.md`.
 - Game web code lives in `games/<name>/web/` and is compiled by the Angular workspace via path mapping; game rules in `games/<name>/server/` stay Angular-free so they run in the Durable Object and the Node adapter.
 - No microfrontends (see DECISIONS).
 

@@ -32,6 +32,12 @@ Known formats (Quiplash, Gartic Phone, Spyfall) are fine as bases, but the ident
 ## D9 Frontend: Angular
 Owner's choice (2026-12-20). Standalone components, signals, lazy routes, OnPush. Consequences: no React/Vite/Next assumptions anywhere; the global template's React rules don't apply; game views are Angular components in `games/<name>/web/`; shared/server code stays framework-free so the backend is unaffected; realtime canvas views run outside change detection. Rejected: Vite + React (previous draft, never built).
 
+## D10 One shared back end; games are plugins
+There is one deployed server: one Room Durable Object class and one worker. A game contributes only its rules (`games/<name>/server`) as a `GamePlugin` that the room instantiates by `gameId` at runtime. Lobby, players, reconnect, timers, bots, moderation and rate limiting are shared platform code. Reason: one room code spans several games, shared concerns are written once, and one deploy. Rejected for now: a Durable Object class or worker per game (more deploys and duplicated platform code; revisit only if a game's load needs isolating).
+
+## D11 Developer guidance split by package
+`packages/web/CLAUDE.md` (Angular, adapted from the owner's portfolio setup, Angular 22 defaults) and `packages/server/CLAUDE.md` (Node/Durable Objects) hold stack-specific rules; path-scoped files in `.claude/rules/` hold the detail. Root `CLAUDE.md` stays short.
+
 ## Open
 - Project name (`office-arcade` is a placeholder).
 - Content tone / how edgy prompts may be.
