@@ -2,8 +2,8 @@
 id: 0012
 title: Game registry
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: S
 depends_on: [0006]
 touches:
@@ -47,7 +47,7 @@ Tests use tiny inline fake plugins built with the type helper from 0006.
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `packages/server/src/games/registry.ts` (`createGameRegistry(plugins, manifests = GAME_MANIFESTS)` returning `{get, list}`; type `GameRegistry`) and `registry.test.ts` (7 tests: lookup, duplicate ids, no manifest entry, manifest mismatch, mixed state/intent/view types, `list order`, independence). `zod` 4.6.7 added to `packages/server` (needed by tests and by the game rule files that the server package compiles; already approved).
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` exit 0 (server 92 tests). The registry file imports only `@office-arcade/shared`.
+- Decisions and deviations: manifests are compared by value (JSON), not by reference, so a plugin may build its own copy. `list()` returns only the registered games, in `GAME_MANIFESTS` order; a manifest without a plugin is allowed (the manifest list can grow one line ahead of its plugin). The optional second parameter exists so tests can use extra manifests; production code calls it with one argument. The `Map` inside is internal and never persisted.
+- Follow-up tickets proposed: none.

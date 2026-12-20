@@ -12,7 +12,8 @@
     "deploy": "node -e \"console.error('deploys are owner-run, see ticket 0031'); process.exit(1)\""
   },
   "dependencies": {
-    "@office-arcade/shared": "workspace:*"
+    "@office-arcade/shared": "workspace:*",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "wrangler": "4.176.0"
