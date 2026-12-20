@@ -2,8 +2,8 @@
 id: 0016
 title: Node adapter (ws) running the same room
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0014]
 touches:
@@ -62,7 +62,8 @@ Keep the adapter thin: translate sockets to reducer calls and results to sends. 
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `packages/server/src/adapters/node/`: `server.ts` (`createNodeServer(options)` with `listen`, `close`, `roomCount`), `main.ts` (reads `PORT` default 8788, `HOST`, `CORS_ORIGIN`, `TRUST_PROXY=1`; prints the URL), `ip-limiter.ts` (per-key token buckets), `node-adapter.test.ts` (12 tests over a real `ws` client on an ephemeral port). `packages/server/package.json`: `dev:node` is now `tsx src/adapters/node/main.ts`; dependencies `ws` 8.23.4, `@types/ws` 8.18.2 (exact), `tsx` 4.23.16 (dev, exact).
+- Commands run and results: root `pnpm typecheck`, `lint`, `test`, `format:check` exit 0; `node-adapter` tests passed three runs in a row (12 tests, no flakiness seen). `pnpm --filter @office-arcade/server dev:node` (PORT=8799) printed `Office Arcade node server: http://127.0.0.1:8799 ...` and `POST /api/rooms` returned a code and host token; I stopped it with the `timeout`. Only `adapters/node` imports `ws` (grep outside it is empty; lint enforces it). Named tests: `unknown code not created`, `join scan is rate limited`, `hostile frames cost only the sender`, `plays a full game over sockets` (host + 3 players, one socket terminated mid-game and rejoined with its token), `sockets never carry other viewers' data`, plus ping/pong and binary frames, CORS and room-creation limit, join timeout, real alarm firing (seat expiry), empty-room removal.
+- Why `tsx`: native type stripping failed. Probe: `node src/adapters/node/probe.ts` importing `../../lib/room-code` died with `ERR_MODULE_NOT_FOUND` because Node's ESM needs file extensions (`./x.ts`), and the workspace code uses extensionless imports (also inside `@office-arcade/shared`); parameter properties in `RoomCodeExhaustedError` are also unsupported by strip-only mode. `tsx` ran the same probe fine.
+- Decisions and deviations: frame pipeline per connection: binary frame -> `error INVALID`; byte-size cap (4096) -> `error INVALID`; `ping` -> `pong`; JSON failure -> dropped silently; envelope or schema failure -> `error INVALID`; token bucket (20/s, burst 40) -> `error RATE_LIMITED`; every refusal is a violation, and 10 violations in 10 s close the socket with code 1008. The ws library payload cap is 4x the frame cap (16 KiB) so our own size answer is reachable; larger frames are closed by ws (1009). Per-IP limits (my choices, adjustable via options): room creation burst 5 then one per 5 s; failed WebSocket attempts at unknown codes burst 10 then one per second -> 429 (unknown code is 404 and never creates a room). A socket that has not joined within 10 s is closed. Empty rooms (and rooms nobody ever joins) are dropped after 2 minutes. IPs come from the socket, or the first `X-Forwarded-For` only with `TRUST_PROXY=1`. CORS allows only the configured `CORS_ORIGIN`. The room alarm is one `setTimeout` reset after every result, clamped to Node's maximum delay. Logs are JSON lines on stdout (no user text, no tokens). `@types/node` was not added directly: the `ws` types bring it in. 0028 must check that port 8788 does not clash with `wrangler dev`.
+- Follow-up tickets proposed: none.
