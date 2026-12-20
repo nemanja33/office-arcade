@@ -2,6 +2,8 @@
 
 Browser party-game platform. Players join a room by code on their phones; a host screen (TV/laptop) shows the shared view. Starts as an office game, intended to become public and free-to-play (ads maybe later). One site and one room code host many games; the host picks the next game from the lobby.
 
+The global `~/.claude/CLAUDE.md` imports `README.md` and `package.json`; both are expected at the repo root (the `package.json` arrives with the scaffold ticket).
+
 This file overrides the global `~/.claude/CLAUDE.md` template where they conflict (that template assumes React/Next.js/RSC/Tailwind/TanStack; this project uses Angular on the front end and none of those).
 
 ## Status
@@ -44,7 +46,10 @@ mocks/            static HTML reference mocks: match them, don't redesign
 - Keep diffs focused. Follow neighboring code. Comments explain why, not what.
 
 ## Docs map
-- `docs/ARCHITECTURE.md` how it fits together
+- `docs/ROADMAP.md` phases, build order, what is deliberately not scoped
+- `docs/ARCHITECTURE.md` how it fits together (plugin interface, manifest, protocol)
+- `docs/DESIGN.md` tokens, game theming, accessibility, copy
+- `docs/TESTING.md` test layers; leak tests are mandatory for every game
 - `docs/DECISIONS.md` settled choices and rejected options (do not re-litigate)
 - `docs/GAMES.md` index + status; `docs/games/<name>.md` per-game spec
 - `docs/SECURITY-AND-MODERATION.md`

@@ -26,5 +26,5 @@ Owner-named flagships: Who Pushed to Prod? and Cursor Royale. Cursor Royale is a
 - Matches its mock's look and behaviour; verified in a browser at 375 / 768 / 1440 px.
 - Keyboard/pointer fallback so it can be tested on one machine.
 
-## Status table
-Reply All: mock. Cursor Royale (+3 rounds): mock. Who Pushed to Prod?: mock. Meeting Bingo: mock. Crowd Control: mock. Whisper Sketch: mock. Chair Derby: mock. Blend In: mock.
+## Status
+All games are at `mock` (static HTML only). Track progress in `tickets/`, not here.

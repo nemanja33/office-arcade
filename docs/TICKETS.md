@@ -85,7 +85,7 @@ Exact commands the reviewer reruns.
 
 ## Writing tickets (for the `ticket-author` role)
 - Split until each ticket is size S or M. Never ship an L.
-- Order by dependency: Phase 0 interface tickets first (they block everything), then platform, then games in the order in `docs/GAMES.md`.
+- Order by dependency: Phase 0 interface tickets first (they block everything), then platform, then games in the order in `docs/ROADMAP.md`.
 - Give every ticket at least one criterion a command can check. For hidden-information games add a leak test criterion.
 - For UI tickets, name the mock to match and require browser verification at the three widths.
 - Keep `touches` disjoint across tickets that can run in parallel.

@@ -36,3 +36,5 @@ Owner's choice (2026-12-20). Standalone components, signals, lazy routes, OnPush
 - Project name (`office-arcade` is a placeholder).
 - Content tone / how edgy prompts may be.
 - Ticket tool beyond repo markdown (GitHub Issues / Linear later?).
+- Repository licence.
+- Whether agents push straight to `master` stays acceptable once CI exists (revisit with branch protection).

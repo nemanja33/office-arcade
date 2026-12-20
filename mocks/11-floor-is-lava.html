@@ -16,7 +16,7 @@ h1{font:400 clamp(26px,3.5vw,42px) "Lilita One";margin:0}
 .cur{position:absolute;pointer-events:none;z-index:3;font:700 13px Nunito}.cur svg{width:24px;display:block}.cur span{margin-left:14px;padding:1px 8px;border-radius:8px;color:#fff}
 .cur.dead{opacity:.35}#msg{font:400 28px "Lilita One";color:#ffd23f}
 </style></head><body>
-<header><h1>The floor is lava</h1><div id="msg" role="status">Stay on a grey tile.</div><div class="alive" id="al"></div></header>
+<header><h1>The floor is lava</h1><div id="msg" role="status">Stay on a light tile.</div><div class="alive" id="al"></div></header>
 <main class="arena" id="ar" aria-label="Tile arena. Keep your cursor off yellow and red tiles."></main>
 <script>
 const ar=document.getElementById('ar'),COLS=9,ROWS=6,N=COLS*ROWS;const tiles=[],state=Array(N).fill(0);
@@ -36,7 +36,7 @@ function frame(){const r=ar.getBoundingClientRect();
  P.forEach((p,i)=>{if(i>0&&p.alive){const cur=tileAt(p);if(state[cur]){let best=null,bd=1e9;for(let j=0;j<N;j++){if(state[j])continue;const cx=(j%COLS+.5)*r.width/COLS,cy=(Math.floor(j/COLS)+.5)*r.height/ROWS,d=Math.hypot(cx-p.x,cy-p.y);if(d<bd){bd=d;best=[cx,cy]}}
    if(best){const sp=i===3?.045:.1;p.x+=(best[0]-p.x)*sp;p.y+=(best[1]-p.y)*sp}}else{p.x+=Math.sin(performance.now()/700+i)*.6}}
   if(p.alive&&state[tileAt(p)]===2){p.alive=false;p.el.classList.add('dead');al();const left=P.filter(q=>q.alive);
-   document.getElementById('msg').textContent=!P[0].alive?'You melted. Spectating…':left.length===1?left[0].n+' survives!':'Stay on a grey tile.';
+   document.getElementById('msg').textContent=!P[0].alive?'You melted. Spectating…':left.length===1?left[0].n+' survives!':'Stay on a light tile.';
    if(left.length<=1)setTimeout(()=>{P.forEach((q,j)=>{q.alive=true;q.el.classList.remove('dead');q.x=150+j*130;q.y=200});round=1;al();document.getElementById('msg').textContent='New round. Stay on a grey tile.'},3000)}
   p.el.style.left=p.x+'px';p.el.style.top=p.y+'px'});
  requestAnimationFrame(frame)}

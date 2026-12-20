@@ -21,15 +21,17 @@
 ## Our angle (hypothesis)
 Games that borrow the *shared office experience* as material: meetings, mute buttons, Friday deploys, chairs. Jokes land harder when everyone knows the setting. They need to be PG, short enough for a 10-minute break, and playable by 3 to 20 people, with remote coworkers joining by link.
 
-## Mocks (open `mocks/index.html`)
-1. Reply All: caption duel with audience voting (Quiplash-style)
-2. Whisper Sketch: drawing telephone (Gartic-style)
-3. Chair Derby: realtime phone-steered chair race (couch chaos)
-4. Who Pushed to Prod?: hidden-role deduction (Werewolf / Among Us)
-5. Cursor Royale: everyone's a cursor on one shared screen, with pop-the-target chaos
-6. Meeting Bingo: plays during *real* meetings, first line wins
+## Under-served formats (second research pass)
+The mainstream is crowded, so we looked for formats that are not saturated:
+- **Shared-cursor play** exists mostly as sandboxes and demos ([Cursor Camp](https://contra.com/community/uCNmj33C-interactive-rive-animation-for-real-time-multiplayer), [Cursor Wars](https://gamedev.net/blogs/entry/2298342-cursor-wars-what-if-your-cursor-was-the-player), [Mouse Pointer Multiplayer](https://ripmoney911.itch.io/pointer-multiplayer), shared pixel canvases). We found no structured, scored, room-code cursor party game with a host screen. This became Cursor Royale.
+- **Social stealth** (SpyParty, Hidden In Plain Sight, Unspottable) is a small indie niche, mostly downloads, none office-themed ([GamesRadar](https://www.gamesradar.com/inside-the-revival-of-social-stealth-games/)). This became Blend In.
+- **Room-code hubs** ([Kwadrans](https://github.com/figielak/kwadrans), [Table Party](https://www.codehype.ai/product/table-party)) mostly bundle classic clones. Kwadrans' daily challenge is a retention idea worth noting.
+- Caveat: search tools are weak for niches. "Gap" means "we did not find one", not proof none exists.
 
-## Open questions
-- Does the team want a platform with several mini-games, or one flagship game?
-- Realtime networking: small Node/WebSocket room server vs. hosted (PartyKit, Supabase Realtime)?
-- Content tone: how spicy can the prompts be at work?
+## Mocks (all 11, `mocks/index.html`)
+Reply All, Whisper Sketch, Chair Derby, Who Pushed to Prod?, Cursor Royale, Meeting Bingo, Blend In, Crowd Control, Herd the Intern, Team Tug-of-War, The Floor Is Lava. Specs in `docs/games/`.
+
+## Questions answered since
+- Platform with several games or one flagship? A platform; games are built one at a time.
+- Backend? Cloudflare Durable Objects (see `docs/DECISIONS.md`).
+- Still open: content tone, licence, name.

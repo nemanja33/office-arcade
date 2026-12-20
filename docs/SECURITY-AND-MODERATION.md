@@ -25,6 +25,13 @@ Per connection: message rate cap, payload size cap, intent-per-phase cap (e.g. o
 ## Privacy
 Guest play with no accounts. Store nothing about players beyond the room lifetime until accounts are a decided feature. No third-party scripts until the ads decision.
 
+## Legal and privacy (decide before public launch)
+- Public site with ads later: privacy policy, cookie/consent handling (GDPR/ePrivacy for EU visitors), and no ad or analytics scripts before consent.
+- Children: the product is office-oriented but public; decide the minimum age and whether the family-friendly default is enforced.
+- User-generated content: terms of use, a report flow, and a way to remove content on request.
+- Data: guests only, nothing kept after the room ends, no IP storage beyond rate-limit counters. Re-check if accounts or leaderboards are added.
+- Licence for the repository is undecided.
+
 ## Before launch (checklist, not yet done)
 - Verify Durable Objects limits and costs; add a per-room cost guard (idle timeout, max duration).
 - Abuse report flow and an owner-visible log.

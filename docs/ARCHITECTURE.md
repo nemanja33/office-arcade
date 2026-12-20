@@ -27,6 +27,20 @@ interface GamePlugin<State, Intent, View> {
 - Pure functions over state: easy to unit-test with no network.
 - `viewFor` is the only path from state to a client. Hidden info (roles, secret votes, unrevealed alibis) is removed here.
 
+## GameManifest (shared by server and web)
+The server registry and the web view registry must agree on what games exist. `packages/shared` exports one manifest per game, plain data with no UI imports:
+```ts
+interface GameManifest { id: string; title: string; blurb: string; players: {min:number; max:number}; tick: boolean; needsText: boolean; theme: GameTheme }
+```
+The lobby lists games from manifests; the server instantiates the plugin by `id`; the web app lazy-loads views by `id`. Adding a game = a manifest, a server plugin and web components registered in the two registries.
+
+## Protocol (finalise in the shared-interfaces ticket)
+- Every message is JSON with an envelope `{ v: number, t: string, ... }`: `v` is the protocol version (reject unknown majors), `t` the message type. Client messages are intents; server messages are `welcome`, `state` (the viewer's filtered view), `error`, `kicked`.
+- Server sends full filtered snapshots for phase games and snapshots plus compact deltas for tick games; clients tolerate dropped or reordered packets (sequence numbers on tick state).
+- Cursor and input messages are state, not events, and are rate-limited server-side.
+- Errors are typed codes (`PHASE`, `FORBIDDEN`, `FULL`, `RATE_LIMITED`, `INVALID`), never free text from the server.
+- Schemas live in `packages/shared` as zod; types are inferred from them.
+
 ## Room lifecycle
 `lobby → (game: phases…) → results → lobby`. Host picks the next game from the lobby. Scores persist across games within a room.
 - Join: 4-letter code (no ambiguous letters), name entry, private reconnect token stored in `localStorage`.
@@ -35,7 +49,7 @@ interface GamePlugin<State, Intent, View> {
 - Bots fill empty seats through the plugin's `bots` policy so games work with 2 players.
 
 ## Ticking games
-Cursor Royale rounds, Chair Derby, Crowd Control, Blend In need a fixed-rate loop (target 20–30 Hz server tick, clients interpolate). Phase games (Reply All, Who Pushed, Bingo, Sketch) use timers only. A room with no ticking game should be able to hibernate.
+Cursor Royale rounds, Chair Derby, Crowd Control, Blend In need a fixed-rate loop (target 20–30 Hz server tick, clients interpolate). Phase games (Reply All, Who Pushed, Bingo, Sketch) use timers only. A room with no ticking game should be able to hibernate. Open questions to verify against current Cloudflare docs in the deploy ticket: how to drive a tick on a Durable Object (alarms vs interval), whether an active tick prevents hibernation, and the cost of that. Keep tick rate and room duration configurable so cost can be capped.
 
 ## Web (Angular)
 - Single Angular app (standalone components, signals, lazy routes). Routes: `/` (join/create), `/host/:code`, `/play/:code`.
