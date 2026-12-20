@@ -59,7 +59,13 @@
             },
             "development": {
               "buildTarget": "web:build:development"
+            },
+            "node": {
+              "proxyConfig": "proxy.node.conf.json"
             }
+          },
+          "options": {
+            "proxyConfig": "proxy.conf.json"
           },
           "defaultConfiguration": "development"
         },

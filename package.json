@@ -8,7 +8,12 @@
     "node": ">=24.24.0"
   },
   "scripts": {
-    "dev": "node -e \"console.error('pnpm dev is wired in ticket 0028 (dev command and proxy).'); process.exit(1)\"",
+    "dev": "pnpm -r --parallel --include-workspace-root run \"/^dev:(web|worker)$/\"",
+    "dev:web": "pnpm --filter @office-arcade/web exec ng serve",
+    "dev:worker": "pnpm --filter @office-arcade/server run dev",
+    "dev:node": "pnpm -r --parallel --include-workspace-root run \"/^dev:node:(web|server)$/\"",
+    "dev:node:web": "pnpm --filter @office-arcade/web exec ng serve --configuration development,node",
+    "dev:node:server": "pnpm --filter @office-arcade/server run dev:node",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "eslint . && pnpm -r --if-present lint",
     "test": "pnpm -r --if-present test",

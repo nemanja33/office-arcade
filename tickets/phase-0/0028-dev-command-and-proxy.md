@@ -2,8 +2,8 @@
 id: 0028
 title: One-command local dev and dev proxy
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: S
 depends_on: [0003, 0017]
 touches:
@@ -52,7 +52,16 @@ read_first:
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
+- What changed: root `package.json` scripts (`dev`, `dev:web`, `dev:worker`, `dev:node`, `dev:node:web`, `dev:node:server`; the failing `dev` stub is gone), `packages/web/proxy.conf.json` (worker, port 8787), `packages/web/proxy.node.conf.json` (Node server, 8788), `packages/web/angular.json` (`serve.options.proxyConfig`, plus a `node` serve configuration), `README.md` (new 'Local development' section; the status line now says Phase 0 is in progress).
+- Commands run and results (all from the repo root, Node 24.24.0):
+  - `pnpm dev`: both started (`dev:worker: Ready on http://localhost:8787`, `dev:web: Local: http://localhost:4200/`). `curl -s -X POST http://localhost:4200/api/rooms` returned `{"code":"YKFX","hostToken":"<redacted>"}`. A Node 24 built-in `WebSocket` to `ws://localhost:4200/ws/YKFX` sent a host `join` and received `welcome` then `state` (room in `lobby`, `hostConnected: true`). So the web dev origin reaches the worker for HTTP and WebSocket.
+  - Ctrl-C: SIGINT to the dev process group; afterwards 0 processes remained in the group, no `ng serve`, `wrangler` or `workerd` processes were left, and ports 4200 and 8787 were free (checked three times).
+  - `pnpm dev:node` (0016 is done, so it works fully): `dev:node:server: Office Arcade node server: http://127.0.0.1:8788` and `dev:node:web: Local: http://localhost:4200/`; the same POST through 4200 returned a code, the same WebSocket got `welcome` and `state`; Ctrl-C left no processes and freed 4200 and 8788.
+  - README commands run: `pnpm dev`, `pnpm dev:node`, the `curl` line, and `pnpm --filter @office-arcade/server exec tsx scripts/smoke-ws.ts http://127.0.0.1:8787` against a running worker (`smoke ok`); root `pnpm typecheck`, `lint`, `test`, `format:check` exit 0. `pnpm install` was already done. `test:e2e` I did not re-run (the ticket does not ask; it is the 0003 smoke test).
 - Decisions and deviations:
-- Follow-up tickets proposed:
+  1. The two processes are started by workspace-root scripts run through `pnpm -r --parallel --include-workspace-root run "/^dev:(web|worker)$/"`: pnpm's regex script selector, no new dependency. A plain `pnpm --filter ... run` cannot pass different arguments to each package, which `dev:node` needs (web must use the `node` proxy configuration), so the per-process commands live in the root as `dev:web`, `dev:worker`, `dev:node:web`, `dev:node:server`.
+  2. Ports come from tool defaults I read in the output: wrangler 8787, Angular 4200, Node adapter 8788 (the 0016 default; no clash). They are not configurable by environment variable; the README says to edit the proxy `target`. No environment variables are needed.
+  3. `wrangler dev` here keeps its Durable Object state in `.wrangler/state` (default); the Node server keeps rooms in memory only.
+  4. Note on `pnpm dev` before 0018 ships to production: local `dev` uses the real storage-backed Room object.
+  5. Windows is untested (the scripts avoid shell-specific syntax, but I only ran Linux).
+- Follow-up tickets proposed: none.
