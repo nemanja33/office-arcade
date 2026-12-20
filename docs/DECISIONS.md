@@ -41,6 +41,16 @@ There is one deployed server: one Room Durable Object class and one worker. A ga
 ## D12 Project name: Office Arcade
 Repo `office-arcade`, package scope `@office-arcade/*` (2026-12-20). Easy to rename later; the name is not user-facing until launch branding.
 
+## D13 Wire protocol v1
+Interface change (ticket 0005, 2026-12-20). The only wire shapes live in `packages/shared/src/protocol/` as zod schemas; types are inferred.
+- **Envelope:** every frame is JSON `{ v: 1, t, ... }`. `PROTOCOL_VERSION = 1`; any other `v` is rejected as `INVALID` (no separate version error). Inbound check order: size (UTF-8 bytes, `MAX_FRAME_BYTES = 4096`) -> JSON -> envelope -> schema; parsing never throws.
+- **Client messages:** `join {role, name?, token?}`, `kick {playerId}`, `lock {locked}`, `select_game {gameId}`, `start_game`, `end_game`, `back_to_lobby`, `game {intent}` (opaque, validated by the game plugin). Client schemas are strict: unknown keys are `INVALID`. Reports and abuse flow are out of scope for Phase 0.
+- **Server messages:** `welcome {code, playerId|null, role, token?, serverNow}` (token only in the reply to the joiner), `state {seq, room, game: {id, view}|null}`, `error {code, in?}`, `kicked`. `RoomView = {code, phase: lobby|playing|results, locked, hostConnected, selectedGameId, maxPlayers, players[{id, name, connected, isBot, score}]}`; the host is not a player. Tokens and connection ids never appear in any view; schemas strip unknown keys on parse so a leaked field cannot pass through the web validator.
+- **Error codes (exactly six):** `INVALID`, `PHASE`, `FORBIDDEN`, `FULL`, `RATE_LIMITED`, `NOT_FOUND`. Lobby mapping: locked room -> `FORBIDDEN`; name rejected or taken -> `INVALID`; room at capacity -> `FULL`; unknown room code -> `NOT_FOUND`; message wrong for the current phase -> `PHASE`. Error frames carry the code and the offending message type, never free text.
+- **HTTP:** `POST /api/rooms` -> `{code, hostToken}`; WebSocket at `/ws/:code`. Keepalive is the plain text frames `ping` / `pong` (not JSON) so a Durable Object can auto-respond without waking.
+- **Limits:** name 1-16 characters, free text up to 200, counted in code points after normalization. `normalizeText` applies NFC, turns whitespace into single spaces, strips control and zero-width characters, trims. Room codes: 4 letters from A-Z without `I` and `O`, uppercased on parse.
+- **Why:** one source of truth so server, web and tests cannot drift; cheap checks first so a bad frame costs only the sender; opaque game intents keep the platform schema stable while games evolve.
+
 ## Open
 - Content tone / how edgy prompts may be.
 - Ticket tool beyond repo markdown (GitHub Issues / Linear later?).

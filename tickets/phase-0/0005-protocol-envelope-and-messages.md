@@ -2,8 +2,8 @@
 id: 0005
 title: Protocol envelope and messages (interface change)
 role: platform-engineer
-status: todo
-owner:
+status: review
+owner: claude
 size: M
 depends_on: [0002]
 touches:
@@ -62,7 +62,7 @@ Use `z.discriminatedUnion('t', [...])` for each direction. Infer types with `z.i
 - `pnpm typecheck && pnpm lint && pnpm test`
 
 ## Handoff report
-- What changed:
-- Commands run and results:
-- Decisions and deviations:
-- Follow-up tickets proposed:
+- What changed: `packages/shared/src/protocol/` with `constants.ts` (version, limits, ping/pong, error codes), `text.ts` (`normalizeText`, `NameSchema`, `TextSchema`, `textSchemaWithMax`), `room-code.ts`, `views.ts` (`RoomView`, `PlayerView`, ids, `ErrorCodeSchema`), `client-messages.ts`, `server-messages.ts`, `frame.ts` (`parseClientFrame`, `parseServerFrame`, `encodeFrame`), `http.ts` (`CREATE_ROOM_PATH`, `wsPath`, `CreateRoomResponseSchema`), `samples.ts` (test fixtures, not exported), `protocol.test.ts` (63 tests); `src/index.ts` re-exports the protocol; the old empty-module smoke test was removed. `zod` 4.6.7 added to `packages/shared`. `docs/DECISIONS.md` gained D13.
+- Commands run and results: `pnpm typecheck`, `pnpm lint`, `pnpm test` green from the root (shared: 63 tests). Message types covered by valid-sample tests: client `join kick lock select_game start_game end_game back_to_lobby game`; server `welcome state error kicked`; a test asserts the samples cover every type in each union. Named tests present: `normalizeText strips`, `name rejects empty`, `room code schema`, `room view has no secrets`.
+- Decisions and deviations: client messages are `strictObject` (extra keys rejected); server messages use plain `object` so unknown keys are stripped on parse. Length limits count code points, not UTF-16 units. `parseServerFrame` has a separate larger default cap (1 MiB) because server snapshots exceed 4 KiB; the ticket did not specify one. `PlayerView.name` is only normalized, not length-checked, on the server-to-client direction. The failure result carries an internal `reason` (`size|json|envelope|schema`) for logs and tests; adapters must send only the `INVALID` code to clients. `game` messages do not require `intent` to be present (it is `unknown`; the plugin validates).
+- Follow-up tickets proposed: none.
